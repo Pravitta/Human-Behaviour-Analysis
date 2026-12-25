@@ -1,5 +1,6 @@
 # Large dataset files — not tracked
 STEW_Dataset/
+STEW Dataset/
 UCI HAR Dataset/
 UCI_HAR_Dataset/
 uci_har.zip
