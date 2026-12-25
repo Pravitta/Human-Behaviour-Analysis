@@ -4,6 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Human Behavior Analysis</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>"/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 <style>
@@ -145,21 +146,21 @@ body{
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 
 /* ── Main panel ──────────────────────────────────────── */
-.main{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.main{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
 
 /* KPI strip */
-.kpi-strip{display:flex;gap:10px}
+.kpi-strip{display:flex;gap:10px;width:100%;min-width:0}
 .kpi{
-  flex:1;background:var(--s2);border:1px solid var(--border);
+  flex:1 1 0;min-width:0;background:var(--s2);border:1px solid var(--border);
   border-radius:var(--r2);padding:14px 16px;
 }
 .kpi-lbl{font-size:.68rem;color:var(--sub);text-transform:uppercase;letter-spacing:.7px}
-.kpi-val{font-size:1.75rem;font-weight:800;margin-top:4px;line-height:1}
+.kpi-val{font-size:clamp(1.25rem,1.8vw,1.65rem);font-weight:800;margin-top:4px;line-height:1;white-space:nowrap}
 .kpi-hint{font-size:.68rem;color:var(--muted);margin-top:4px}
 
 /* chart grid */
-.cg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cc{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;min-width:0}
+.cc{min-width:0;background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
 .cc.w2{grid-column:1/-1}
 .cc h4{font-size:.68rem;color:var(--sub);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
 
@@ -194,6 +195,39 @@ body{
   display:inline-block;
 }
 .badge-acc{background:#2563eb20;color:var(--blue2);border:1px solid var(--blue)}
+.badge-fast{background:#22c55e1a;color:var(--green);border:1px solid #22c55e66;margin-left:6px}
+.badge-best{background:#2563eb22;color:var(--blue2);border:1px solid #3b82f666;margin-left:6px}
+
+/* activity tab extras */
+.hidden{display:none !important}
+.cmp-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.cmp-table th{
+  text-align:left;font-size:.66rem;color:var(--sub);text-transform:uppercase;
+  letter-spacing:.6px;padding:8px 10px;border-bottom:1px solid var(--border);
+}
+.cmp-table td{padding:10px;border-bottom:1px solid #1b2a4a88;color:var(--text)}
+.cmp-table tr:last-child td{border-bottom:none}
+.cmp-table tr.active-row td{background:#2563eb12}
+.cmp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.cm-wrap{overflow-x:auto}
+.cm-table{width:100%;border-collapse:separate;border-spacing:4px;font-size:.72rem;text-align:center}
+.cm-table th{
+  color:var(--sub);font-size:.62rem;font-weight:600;padding:4px 2px;
+  text-transform:uppercase;letter-spacing:.3px;
+}
+.cm-table th.rlbl{text-align:right;padding-right:8px;white-space:nowrap}
+.cm-cell{
+  border-radius:6px;padding:8px 4px;font-weight:700;color:var(--text);
+  border:1px solid #1b2a4a66;font-variant-numeric:tabular-nums;
+}
+.cm-cell small{display:block;font-size:.58rem;font-weight:500;color:#cbd5e1bb;margin-top:1px}
+.act-err{
+  display:none;margin-top:2px;font-size:.72rem;color:var(--red);
+  background:#ef444414;border:1px solid #ef444444;border-radius:8px;padding:8px 10px;
+}
+.act-err.show{display:block}
+.lr-note{font-size:.68rem;color:var(--sub);margin-top:4px;line-height:1.4}
+.d-act{background:#2563eb1c;color:var(--blue2)}
 </style>
 </head>
 <body>
@@ -202,9 +236,9 @@ body{
 <header class="hdr">
   <div>
     <h1>Human Behavior Analysis</h1>
-    <p>Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression</p>
+    <p id="hdrSub">Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression</p>
   </div>
-  <span class="hdr-icon">🧠</span>
+  <span class="hdr-icon" id="hdrIcon">🧠</span>
 </header>
 
 <!-- Tabs -->
@@ -219,7 +253,8 @@ body{
 
   <!-- ── Sidebar ── -->
   <aside class="side">
-    <div class="side-scroll">
+    <!-- Cognitive Sidebar (Pipeline 1) -->
+    <div class="side-scroll" id="sideCognitive">
 
       <!-- Upload section -->
       <div>
@@ -260,6 +295,57 @@ body{
       </div>
 
       <div class="sub-list" id="subList"></div>
+    </div>
+
+    <!-- Activity Sidebar (Pipeline 2) -->
+    <div class="side-scroll hidden" id="sideActivity">
+      <div>
+        <div class="sec-title">Activity Classification</div>
+        <div class="sec-sub">Replay test-set rows or upload 561-feature (.txt/.csv)</div>
+      </div>
+
+      <label class="upload-box" id="actUploadBox">
+        <span>☁️</span><span id="actUploadTxt">Select HAR feature file</span>
+        <input type="file" accept=".txt,.csv" id="harFile" onchange="onHarFile(this)"/>
+      </label>
+
+      <button class="btn-go" id="actGoBtn" onclick="doHarAnalyze()" disabled>Predict Activity</button>
+      <button class="btn-go" style="background:var(--s2);border:1px solid var(--border);color:var(--blue2);padding:9px;font-size:.78rem" onclick="replayTestRows()">▶ Replay 6 Test Rows (1 per Activity)</button>
+
+      <div class="act-err" id="actErr"></div>
+
+      <div class="live-result" id="actLiveResult">
+        <div class="lr-cell">
+          <label>Prediction</label>
+          <div class="v" id="actLivePred" style="font-size:.95rem;color:var(--blue2)">—</div>
+        </div>
+        <div class="lr-cell">
+          <label>Confidence</label>
+          <div class="v v-conf" id="actLiveConf" style="font-size:.95rem">—</div>
+        </div>
+      </div>
+      <div class="lr-note" id="actLiveNote"></div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Classifier</div>
+        <div class="sec-sub">Compare lightweight models (no cross-task comparison)</div>
+      </div>
+
+      <div class="pills" id="actModelPills">
+        <button class="pill p-all" data-model="logistic_regression" onclick="setActModel('logistic_regression',this)">Logistic Reg</button>
+        <button class="pill"       data-model="svm"                 onclick="setActModel('svm',this)">SVM</button>
+      </div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Held-Out Test Subjects</div>
+        <div class="sec-sub" id="actSubMeta">9 unseen subjects · 0 overlap with training</div>
+      </div>
+
+      <div class="sub-list" id="actSubList"></div>
     </div>
   </aside>
 
@@ -504,18 +590,503 @@ function show(s){
 }
 
 /* ── Tab switching ───────────────────────── */
+let ACT = null, actModelKey = 'logistic_regression', actSubIdx = -1, actLoaded = false;
+
+function loadActivityData(){
+  if(actLoaded) { renderActivity(); return; }
+  document.getElementById('main').innerHTML=`<div class="ph"><div class="spin"></div><p>Loading UCI HAR activity results …</p></div>`;
+  fetch('activity/results.json')
+    .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d=>{
+      ACT = d;
+      actLoaded = true;
+      actModelKey = d.cv_winner || d.recommended_model || 'logistic_regression';
+      syncActModelPills();
+      document.getElementById('actSubMeta').textContent =
+        `${d.n_test_subjects} unseen subjects · ${d.subject_overlap} overlap with training`;
+      buildActSubList();
+      renderActivity();
+    })
+    .catch(e=>{
+      document.getElementById('main').innerHTML=`<div class="ph">
+        <span class="pi">⚠️</span>
+        <strong style="color:var(--text)">activity/results.json not found</strong>
+        <p>Run <code style="background:var(--s2);padding:2px 8px;border-radius:5px">python activity/train.py</code> then <code style="background:var(--s2);padding:2px 8px;border-radius:5px">python activity/evaluate.py</code></p>
+        <p style="color:var(--red);font-size:.72rem">${e.message}</p>
+      </div>`;
+    });
+}
+
+function syncActModelPills(){
+  document.querySelectorAll('#actModelPills .pill').forEach(p=>{
+    p.className = 'pill' + (p.dataset.model===actModelKey ? ' p-all' : '');
+  });
+}
+
+function setActModel(key, btn){
+  if(!ACT) return;
+  actModelKey = key;
+  syncActModelPills();
+  buildActSubList();
+  renderActivity();
+}
+
+function buildActSubList(){
+  if(!ACT) return;
+  const el = document.getElementById('actSubList');
+  el.innerHTML = '';
+  const m = ACT.models[actModelKey];
+
+  const allItem = document.createElement('div');
+  allItem.className = 'sub-item' + (actSubIdx===-1 ? ' on' : '');
+  allItem.innerHTML = `
+    <div class="sub-dot d-act">ALL</div>
+    <div class="sub-name">
+      <strong>All Test Subjects</strong>
+      <span>${ACT.n_test_samples} windows · F1 ${m.macro_f1}%</span>
+    </div>
+    <div class="sub-pct ${m.accuracy>=85?'hi':m.accuracy>=65?'mid':'lo'}">${m.accuracy}%</div>`;
+  allItem.onclick = ()=>{ actSubIdx = -1; buildActSubList(); renderActivity(); };
+  el.appendChild(allItem);
+
+  m.subjects.forEach((s, idx)=>{
+    const cls = s.accuracy>=85?'hi':s.accuracy>=65?'mid':'lo';
+    const d = document.createElement('div');
+    d.className = 'sub-item' + (actSubIdx===idx ? ' on' : '');
+    d.innerHTML = `
+      <div class="sub-dot d-act">S${String(s.subject).padStart(2,'0')}</div>
+      <div class="sub-name">
+        <strong>Subject ${s.subject}</strong>
+        <span>${s.n_windows} windows · F1 ${s.macro_f1}%</span>
+      </div>
+      <div class="sub-pct ${cls}">${s.accuracy}%</div>`;
+    d.onclick = ()=>{ actSubIdx = idx; buildActSubList(); renderActivity(); };
+    el.appendChild(d);
+  });
+}
+
+function buildConfusionFromTimeline(timeline, nClasses){
+  const cm = Array.from({length:nClasses}, ()=>Array(nClasses).fill(0));
+  timeline.forEach(([t,p])=>{ cm[t][p]++; });
+  return cm;
+}
+
+function computePerClassFromCM(cm, labels, shortLabels){
+  return labels.map((lbl, i)=>{
+    const tp = cm[i][i];
+    const rowSum = cm[i].reduce((a,b)=>a+b,0);
+    const colSum = cm.reduce((a,r)=>a+r[i],0);
+    const prec = colSum ? (tp/colSum)*100 : 0;
+    const rec = rowSum ? (tp/rowSum)*100 : 0;
+    const f1 = (prec+rec) ? (2*prec*rec)/(prec+rec) : 0;
+    return {
+      label: lbl, short_label: shortLabels[i],
+      precision: +prec.toFixed(2), recall: +rec.toFixed(2),
+      f1: +f1.toFixed(2), support: rowSum
+    };
+  });
+}
+
+function renderConfusionHTML(cm, shortLabels){
+  let html = '<div class="cm-wrap"><table class="cm-table"><thead><tr><th class="rlbl">True \\ Pred</th>';
+  shortLabels.forEach(l=>{ html += `<th>${l}</th>`; });
+  html += '</tr></thead><tbody>';
+  cm.forEach((row, i)=>{
+    const rowSum = row.reduce((a,b)=>a+b,0) || 1;
+    html += `<tr><th class="rlbl">${shortLabels[i]}</th>`;
+    row.forEach((val, j)=>{
+      const pct = val / rowSum;
+      const isDiag = i===j;
+      const alpha = val===0 ? 0.04 : (0.14 + pct*0.62);
+      const bg = isDiag ? `rgba(34,197,94,${alpha.toFixed(2)})` : `rgba(249,115,22,${(val===0?0.03:0.10+pct*0.58).toFixed(2)})`;
+      html += `<td class="cm-cell" style="background:${bg}">${val}<small>${(pct*100).toFixed(0)}%</small></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function renderActivity(){
+  if(!ACT) return;
+  killCharts();
+  const m = ACT.models[actModelKey];
+  const nC = ACT.short_labels.length;
+  const fullLabels = Object.keys(ACT.class_labels).sort((a,b)=>+a-+b).map(k=>ACT.class_labels[k]);
+  const shortLabels = ACT.short_labels;
+
+  const isAll = actSubIdx === -1;
+  const sub = isAll ? null : m.subjects[actSubIdx];
+
+  const acc = isAll ? m.accuracy : sub.accuracy;
+  const macroF1 = isAll ? m.macro_f1 : sub.macro_f1;
+  const winCount = isAll ? ACT.n_test_samples : sub.n_windows;
+  const confMean = isAll ? m.mean_confidence : sub.mean_confidence;
+  const cm = isAll ? m.confusion_matrix : buildConfusionFromTimeline(sub.timeline, nC);
+  const perClass = isAll ? m.per_class : computePerClassFromCM(cm, fullLabels, shortLabels);
+  const trueCounts = isAll ? perClass.map(c=>c.support) : sub.true_counts;
+  const predCounts = isAll ? cm[0].map((_,j)=>cm.reduce((a,r)=>a+r[j],0)) : sub.pred_counts;
+
+  const keys = Object.keys(ACT.models);
+  const cmpRows = keys.map(k=>{
+    const x = ACT.models[k];
+    const badges = (k===(ACT.cv_winner||ACT.recommended_model)?'<span class="badge badge-best">CV Winner</span>':'') +
+                   (k===ACT.fastest_model?'<span class="badge badge-fast">Fastest</span>':'');
+    return `<tr class="${k===actModelKey?'active-row':''}">
+      <td><strong>${x.name}</strong>${badges}</td>
+      <td class="num">${x.cv_macro_f1.toFixed(2)}%</td>
+      <td class="num">${x.accuracy.toFixed(2)}%</td>
+      <td class="num">${x.macro_f1.toFixed(2)}%</td>
+      <td class="num">${x.train_time_sec.toFixed(2)} s</td>
+      <td class="num">${x.inference_time_ms.toFixed(2)} ms</td>
+      <td class="num">${x.latency_per_sample_ms.toFixed(4)} ms</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('main').innerHTML = `
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-lbl">Accuracy${isAll?'':' · Sub '+sub.subject}</div>
+        <div class="kpi-val" style="color:${ac(acc)}">${acc}%</div>
+        <div class="kpi-hint">${m.name}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Macro F1-Score</div>
+        <div class="kpi-val" style="color:var(--blue2)">${macroF1}%</div>
+        <div class="kpi-hint">Equal weight across 6 classes</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Inference Time</div>
+        <div class="kpi-val" style="color:var(--green)">${m.inference_time_ms}<span style="font-size:.95rem;color:var(--muted)"> ms</span></div>
+        <div class="kpi-hint">${m.latency_per_sample_ms} ms/sample · ${m.model_size_kb} KB</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Leakage Check</div>
+        <div class="kpi-val" style="color:var(--green)">0<span style="font-size:.95rem;color:var(--muted)"> overlap</span></div>
+        <div class="kpi-hint">${ACT.n_train_subjects} train / ${ACT.n_test_subjects} test subjects</div>
+      </div>
+    </div>
+
+    <div class="cg">
+      <div class="cc w2">
+        <h4>GroupKFold(5) Tuned Classifiers — Held-Out Test Split (${ACT.n_test_samples} windows)</h4>
+        <div style="overflow-x:auto">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th class="num">CV Macro F1</th>
+              <th class="num">Test Accuracy</th>
+              <th class="num">Test Macro F1</th>
+              <th class="num">Refit Time</th>
+              <th class="num">Batch Infer</th>
+              <th class="num">Per Sample</th>
+            </tr>
+          </thead>
+          <tbody>${cmpRows}</tbody>
+        </table>
+        </div>
+      </div>
+
+      ${!isAll ? `<div class="cc w2">
+        <h4>Activity Timeline — Subject ${sub.subject} (True vs Predicted across ${sub.n_windows} windows)</h4>
+        <canvas id="cActTime" height="72"></canvas>
+      </div>` : ''}
+
+      <div class="cc">
+        <h4>6×6 Confusion Matrix${isAll?' (All Held-Out Subjects)':' (Subject '+sub.subject+')'}</h4>
+        ${renderConfusionHTML(cm, shortLabels)}
+      </div>
+
+      <div class="cc">
+        <h4>Per-Activity Recall &amp; F1-Score (%)</h4>
+        <canvas id="cActF1"></canvas>
+      </div>
+
+      <div class="cc w2">
+        <h4>True vs Predicted Activity Distribution (${isAll?'All Test Subjects':'Subject '+sub.subject})</h4>
+        <canvas id="cActDist" height="68"></canvas>
+      </div>
+    </div>
+
+    <div class="stat-bar">
+      <div class="sc">
+        <label>Dataset</label>
+        <div class="sv">UCI HAR (6 classes)</div>
+      </div>
+      <div class="sc">
+        <label>Features</label>
+        <div class="sv">${ACT.n_features} sensor features</div>
+      </div>
+      <div class="sc">
+        <label>Evaluated Windows</label>
+        <div class="sv">${winCount} × ${ACT.window_seconds}s</div>
+      </div>
+      <div class="sc">
+        <label>Mean Confidence</label>
+        <div class="sv">${confMean}%</div>
+      </div>
+    </div>`;
+
+  /* Chart: Per-class Recall & F1 */
+  CH.af1 = new Chart(document.getElementById('cActF1'),{
+    type:'bar',
+    data:{
+      labels: shortLabels,
+      datasets:[
+        {
+          label:'Recall (%)',
+          data: perClass.map(c=>c.recall),
+          backgroundColor:'#3b82f633',
+          borderColor:'#3b82f6',
+          borderWidth:2,borderRadius:5
+        },
+        {
+          label:'F1-Score (%)',
+          data: perClass.map(c=>c.f1),
+          backgroundColor:'#22c55e33',
+          borderColor:'#22c55e',
+          borderWidth:2,borderRadius:5
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#94a3b8',boxWidth:10,padding:12}},
+        tooltip:{callbacks:{label:c=>{
+          const p = perClass[c.dataIndex];
+          return ` ${c.dataset.label}: ${c.parsed.y}% (P: ${p.precision}%, R: ${p.recall}%, n=${p.support})`;
+        }}}
+      },
+      scales:{
+        y:{min:0,max:100,ticks:{callback:v=>v+'%',stepSize:25},grid:{color:'#1b2a4a'}},
+        x:{grid:{display:false},ticks:{color:'#94a3b8'}}
+      }
+    }
+  });
+
+  /* Chart: True vs Predicted Distribution */
+  CH.adist = new Chart(document.getElementById('cActDist'),{
+    type:'bar',
+    data:{
+      labels: shortLabels,
+      datasets:[
+        {
+          label:'True Count',
+          data: trueCounts,
+          backgroundColor:'#3b82f633',
+          borderColor:'#3b82f6',
+          borderWidth:2,borderRadius:5
+        },
+        {
+          label:'Predicted Count',
+          data: predCounts,
+          backgroundColor:'#22c55e33',
+          borderColor:'#22c55e',
+          borderWidth:2,borderRadius:5
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',boxWidth:10,padding:12}}},
+      scales:{
+        y:{grid:{color:'#1b2a4a'},ticks:{color:'#4a5a7a'}},
+        x:{grid:{display:false},ticks:{color:'#94a3b8'}}
+      }
+    }
+  });
+
+  /* Chart: Per-subject timeline */
+  if(!isAll){
+    CH.atime = new Chart(document.getElementById('cActTime'),{
+      type:'line',
+      data:{
+        labels: sub.timeline.map((_,i)=>i+1),
+        datasets:[
+          {
+            label:'True',
+            data: sub.timeline.map(x=>x[0]),
+            borderColor:'#3b82f6',borderWidth:2,stepped:true,pointRadius:0
+          },
+          {
+            label:'Predicted',
+            data: sub.timeline.map(x=>x[1]),
+            borderColor:'#f97316',borderWidth:1.5,borderDash:[4,3],stepped:true,pointRadius:0
+          }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{position:'bottom',labels:{color:'#94a3b8',boxWidth:12,padding:10}},
+          tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${shortLabels[c.parsed.y]}`}}
+        },
+        scales:{
+          y:{
+            min:-0.4,max:nC-0.6,
+            afterBuildTicks:axis=>{ axis.ticks = Array.from({length:nC},(_,i)=>({value:i})); },
+            ticks:{callback:v=>shortLabels[v]||'',color:'#94a3b8'},
+            grid:{color:'#1b2a4a'}
+          },
+          x:{ticks:{maxTicksLimit:16,color:'#4a5a7a'},grid:{color:'#1b2a4a'},title:{display:true,text:'Window #',color:'#4a5a7a',font:{size:10}}}
+        }
+      }
+    });
+  }
+}
+
+/* ── Live HAR File Upload (exact trained Logistic Regression weights) ── */
+let harText = null;
+function onHarFile(inp){
+  const f = inp.files[0]; if(!f) return;
+  document.getElementById('actUploadTxt').textContent = f.name;
+  document.getElementById('actUploadBox').classList.add('ok');
+  document.getElementById('actGoBtn').disabled = false;
+  document.getElementById('actErr').classList.remove('show');
+  document.getElementById('actLiveResult').classList.remove('show');
+  document.getElementById('actLiveNote').textContent = '';
+  const r = new FileReader();
+  r.onload = e => { harText = e.target.result; };
+  r.readAsText(f);
+}
+
+function softmax(logits){
+  const maxL = Math.max(...logits);
+  const exps = logits.map(v=>Math.exp(v - maxL));
+  const sum = exps.reduce((a,b)=>a+b,0);
+  return exps.map(v=>v/sum);
+}
+
+function replayTestRows(){
+  fetch('activity/sample_input.txt')
+    .then(r=>{ if(!r.ok) throw new Error('sample_input.txt not found'); return r.text(); })
+    .then(txt=>{
+      harText = txt;
+      document.getElementById('actUploadTxt').textContent = 'sample_input.txt (replayed)';
+      document.getElementById('actUploadBox').classList.add('ok');
+      document.getElementById('actGoBtn').disabled = false;
+      doHarAnalyze();
+    })
+    .catch(e=>{
+      const errEl = document.getElementById('actErr');
+      errEl.textContent = e.message;
+      errEl.classList.add('show');
+    });
+}
+
+function doHarAnalyze(){
+  const errEl = document.getElementById('actErr');
+  const noteEl = document.getElementById('actLiveNote');
+  errEl.classList.remove('show');
+  noteEl.textContent = '';
+  if(!harText || !ACT || !ACT.live_model){
+    errEl.textContent = 'Activity model parameters are not loaded yet.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  try{
+    const lines = harText.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(!lines.length) throw new Error('The uploaded file is empty.');
+
+    const lm = ACT.live_model;
+    const expected = lm.feature_count;
+    const rows = lines.map((line, idx)=>{
+      const parts = line.includes(',') ? line.split(',') : line.split(/\s+/);
+      const vals = parts.map(Number);
+      if(vals.length !== expected){
+        throw new Error(`Row ${idx+1} has ${vals.length} values; expected ${expected} features.`);
+      }
+      if(vals.some(v=>!Number.isFinite(v))){
+        throw new Error(`Row ${idx+1} contains non-numeric values.`);
+      }
+      return vals;
+    });
+
+    const nC = lm.intercept.length;
+    const counts = Array(nC).fill(0);
+    let lastPred = 0, lastConf = 0;
+
+    rows.forEach(row=>{
+      const scaled = new Float64Array(expected);
+      for(let j=0;j<expected;j++){
+        const sc = lm.scale[j] || 1;
+        scaled[j] = (row[j] - lm.mean[j]) / sc;
+      }
+      const logits = new Array(nC);
+      for(let c=0;c<nC;c++){
+        let sum = lm.intercept[c];
+        const w = lm.coef[c];
+        for(let j=0;j<expected;j++) sum += w[j] * scaled[j];
+        logits[c] = sum;
+      }
+      const probs = softmax(logits);
+      let best = 0;
+      for(let c=1;c<nC;c++) if(probs[c]>probs[best]) best = c;
+      counts[best]++;
+      lastPred = best;
+      lastConf = probs[best];
+    });
+
+    const labels = ACT.short_labels;
+    const topIdx = counts.indexOf(Math.max(...counts));
+    const displayLabel = rows.length===1 ? labels[lastPred] : labels[topIdx];
+    const displayConf = rows.length===1
+      ? `${(lastConf*100).toFixed(1)}%`
+      : `${counts[topIdx]}/${rows.length} rows`;
+
+    document.getElementById('actLivePred').textContent = displayLabel;
+    document.getElementById('actLiveConf').textContent = displayConf;
+    document.getElementById('actLiveResult').classList.add('show');
+
+    const summary = counts
+      .map((c,i)=>c>0?`${labels[i]}: ${c}`:null)
+      .filter(Boolean).join(' · ');
+    noteEl.textContent = `Exact Logistic Regression inference on ${rows.length} row(s). ${summary}`;
+  }catch(e){
+    document.getElementById('actLiveResult').classList.remove('show');
+    errEl.textContent = e.message;
+    errEl.classList.add('show');
+  }
+}
+
 document.querySelectorAll('.tab').forEach(t=>{
   t.onclick=()=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
     t.classList.add('on');
-    if(t.dataset.tab!=='cognitive'){
+    const tab = t.dataset.tab;
+    const cogSide = document.getElementById('sideCognitive');
+    const actSide = document.getElementById('sideActivity');
+    const hdrSub = document.getElementById('hdrSub');
+    const hdrIcon = document.getElementById('hdrIcon');
+    document.getElementById('main').scrollTop = 0;
+
+    if(tab==='cognitive'){
+      cogSide.classList.remove('hidden');
+      actSide.classList.add('hidden');
+      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression';
+      hdrIcon.textContent = '🧠';
+      if(D) show(D.subjects[curIdx]);
+    } else if(tab==='activity'){
+      cogSide.classList.add('hidden');
+      actSide.classList.remove('hidden');
+      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; UCI HAR Dataset &nbsp;·&nbsp; Logistic Regression &amp; SVM';
+      hdrIcon.textContent = '⚡';
+      loadActivityData();
+    } else {
+      cogSide.classList.add('hidden');
+      actSide.classList.add('hidden');
+      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; GoEmotions (Planned)';
+      hdrIcon.textContent = '💛';
       killCharts();
       document.getElementById('main').innerHTML=`<div class="ph">
-        <span class="pi">${t.dataset.tab==='activity'?'⚡':'💛'}</span>
-        <strong style="color:var(--text)">${t.dataset.tab[0].toUpperCase()+t.dataset.tab.slice(1)} Analysis</strong>
-        <p>Not available in this dataset.<br>Switch to <strong>Cognitive</strong> to explore EEG workload data.</p>
+        <span class="pi">💛</span>
+        <strong style="color:var(--text)">Emotion Analysis</strong>
+        <p>Pipeline 3 (GoEmotions text subset) has not been implemented yet.<br>Switch to <strong>Cognitive</strong> or <strong>Activity</strong> to explore completed pipelines.</p>
       </div>`;
-    } else if(D){ show(D.subjects[curIdx]); }
+    }
   };
 });
 
