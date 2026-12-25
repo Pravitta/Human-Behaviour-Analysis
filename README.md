@@ -13,13 +13,22 @@ This project provides a complete machine learning pipeline and a sleek, interact
 ## 🏗️ Architecture & Features
 
 ```
-WORKLOAD_RIO/
-├── dashboard.html                  # Interactive frontend dashboard (Chart.js + Native FFT)
-├── run_inference.py                # Batch feature extraction & inference pipeline
-├── stew_logistic_regression.joblib # Trained scikit-learn Logistic Regression Pipeline
-├── results.json                    # Precomputed inference results (all 48 subjects, 96 conditions)
+Human-Behaviour-Analysis/
+├── dashboard.html                  # Interactive frontend dashboard (Cognitive + Activity tabs)
+├── run_inference.py                # Pipeline 1: STEW EEG batch feature extraction & inference
+├── stew_logistic_regression.joblib # Pipeline 1: Trained Logistic Regression pipeline
+├── results.json                    # Pipeline 1: Precomputed EEG results (48 subjects, 96 conditions)
+├── activity/                       # Pipeline 2: Human Activity Recognition (UCI HAR)
+│   ├── load_data.py                # Loads & validates 6 split files (shapes, NaNs, 0 overlap)
+│   ├── train.py                    # Tunes LR & SVM via 5-fold GroupKFold CV, saves har_model.joblib
+│   ├── evaluate.py                 # Evaluates both on 9 test subjects, writes activity/results.json
+│   ├── test_pipeline.py            # Automated tests T1-T4 (shape, leakage, reload, bad input)
+│   ├── har_model.joblib            # Saved StandardScaler + tuned models (CV winner + both)
+│   ├── results.json                # Precomputed metrics, confusion matrices & subject timelines
+│   └── sample_input.txt            # 6 test rows (1 per activity) for live dashboard replay
 ├── README.md                       # Documentation
-└── STEW_Dataset/                   # Raw EEG text data (ignored from git)
+├── STEW_Dataset/                   # Raw EEG text data (ignored from git)
+└── UCI HAR Dataset/                # Raw UCI HAR dataset (ignored from git)
 ```
 
 ### Key Highlights
@@ -98,6 +107,31 @@ http://localhost:8080/dashboard.html
 ## 📈 Model Performance Note
 
 Inter-subject EEG variability is a well-documented phenomenon in cognitive state estimation. While the generalized model achieves up to **100% accuracy** on specific participants (e.g., `sub23_hi`, `sub38_hi`, `sub40_lo`), domain adaptation and subject-specific calibration curves yield the strongest classification boundaries.
+
+---
+
+## 🏃 Pipeline 2: Human Activity Recognition (UCI HAR)
+
+- **Dataset**: [UCI Human Activity Recognition Using Smartphones](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones)
+- **Split (Leakage-Free)**: Official subject-independent split — **21 training subjects** and **9 held-out test subjects** (0 participant overlap verified in code).
+- **Features**: 561 smartphone accelerometer & gyroscope time/frequency features.
+- **Activities (6)**: `WALKING`, `WALKING_UPSTAIRS`, `WALKING_DOWNSTAIRS`, `SITTING`, `STANDING`, `LAYING`.
+- **Lightweight Classifiers** (tuned via 5-fold `GroupKFold` grouped by person, scored by macro F1):
+  1. `StandardScaler + LogisticRegression` (`C ∈ {0.01, 0.1, 1, 10}`)
+  2. `StandardScaler + SVC` (`kernel ∈ {linear, rbf}`, `C ∈ {0.1, 1, 10, 100}`, `gamma ∈ {scale, 0.001}`)
+- **Evaluation**: Accuracy, Macro F1-score, per-activity Recall, 6×6 confusion matrix, inference latency, and model size. Scores are **not** compared across tasks.
+
+### Run Pipeline 2
+Place the extracted `UCI HAR Dataset/` folder in the repository root, then run in order:
+
+```bash
+python activity/load_data.py
+python activity/train.py
+python activity/evaluate.py
+python activity/test_pipeline.py
+```
+
+Open `http://localhost:8080/dashboard.html` and click the **⚡ Activity** tab to inspect CV & test metrics, confusion matrices, per-activity recall/F1 scores, subject-level timelines, and replay test-set rows using `activity/sample_input.txt`.
 
 ---
 
