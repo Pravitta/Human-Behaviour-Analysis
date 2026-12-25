@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Human Behavior Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+/* ── Variables & Reset ───────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:      #090e1a;
+  --s1:      #0d1427;  /* header / sidebar */
+  --s2:      #101829;  /* cards */
+  --s3:      #111e38;  /* hover */
+  --border:  #1b2a4a;
+  --blue:    #2563eb;
+  --blue2:   #3b82f6;
+  --green:   #22c55e;
+  --orange:  #f97316;
+  --yellow:  #f59e0b;
+  --red:     #ef4444;
+  --text:    #e2e8f0;
+  --sub:     #94a3b8;
+  --muted:   #4a5a7a;
+  --r:       10px;
+  --r2:      14px;
+}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ── Header ──────────────────────────────────────────── */
+.hdr{
+  background:var(--s1);border-bottom:1px solid var(--border);
+  padding:14px 24px;display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.hdr h1{font-size:1.2rem;font-weight:700}
+.hdr p{font-size:.73rem;color:var(--sub);margin-top:1px}
+.hdr-icon{font-size:1.5rem;opacity:.8}
+
+/* ── Tab nav ─────────────────────────────────────────── */
+.tabs{
+  background:var(--s1);border-bottom:1px solid var(--border);
+  display:flex;padding:0 24px;flex-shrink:0;
+}
+.tab{
+  display:flex;align-items:center;gap:7px;
+  padding:12px 22px;background:transparent;border:none;border-bottom:2px solid transparent;
+  color:var(--sub);font-size:.85rem;font-weight:500;cursor:pointer;
+  transition:color .18s;margin-bottom:-1px;
+}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--blue)}
+.tab-ic{font-size:1rem}
+
+/* ── Body layout ─────────────────────────────────────── */
+.body{display:flex;flex:1;overflow:hidden}
+
+/* ── Sidebar ─────────────────────────────────────────── */
+.side{
+  width:310px;flex-shrink:0;background:var(--s1);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.side-scroll{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+
+.sec-title{font-size:.95rem;font-weight:700}
+.sec-sub{font-size:.72rem;color:var(--sub);margin-top:3px}
+
+/* upload */
+.upload-box{
+  background:var(--s2);border:1.5px dashed var(--border);border-radius:var(--r);
+  padding:18px 14px;display:flex;align-items:center;justify-content:center;gap:9px;
+  cursor:pointer;color:var(--sub);font-size:.83rem;position:relative;
+  transition:border-color .2s,background .2s;
+}
+.upload-box:hover{border-color:var(--blue2);background:var(--s3)}
+.upload-box.ok{border-color:var(--blue2);border-style:solid;color:var(--text)}
+.upload-box input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+.btn-go{
+  width:100%;padding:13px;background:var(--blue);border:none;border-radius:var(--r);
+  color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s,opacity .2s;
+}
+.btn-go:hover:not(:disabled){background:#1d4fd8}
+.btn-go:disabled{opacity:.45;cursor:not-allowed}
+
+/* live result */
+.live-result{
+  display:none;border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--border);
+}
+.live-result.show{display:flex}
+.lr-cell{flex:1;background:var(--s2);padding:12px 16px;border-right:1px solid var(--border)}
+.lr-cell:last-child{border-right:none}
+.lr-cell label{font-size:.68rem;color:var(--sub);display:block;text-transform:uppercase;letter-spacing:.6px}
+.lr-cell .v{font-size:1.15rem;font-weight:800;margin-top:3px}
+.v-rest{color:var(--green)}.v-multi{color:var(--orange)}.v-conf{color:var(--text)}
+
+/* divider */
+.div{height:1px;background:var(--border);flex-shrink:0}
+
+/* filter pills */
+.pills{display:flex;gap:6px}
+.pill{
+  flex:1;padding:7px 0;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--sub);font-size:.73rem;font-weight:600;
+  cursor:pointer;text-align:center;transition:all .15s;
+}
+.pill.p-all  {background:#2563eb18;border-color:var(--blue); color:var(--blue2)}
+.pill.p-hi   {background:#f9731618;border-color:var(--orange);color:var(--orange)}
+.pill.p-lo   {background:#22c55e18;border-color:var(--green); color:var(--green)}
+
+/* subject list */
+.sub-list{display:flex;flex-direction:column;gap:3px}
+.sub-item{
+  display:flex;align-items:center;gap:9px;
+  background:var(--s2);border:1px solid var(--border);border-left:3px solid transparent;
+  border-radius:var(--r);padding:9px 11px;cursor:pointer;transition:all .15s;
+}
+.sub-item:hover{background:var(--s3)}
+.sub-item.on{border-left-color:var(--blue);background:#2563eb12}
+.sub-dot{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.68rem;font-weight:800;
+}
+.d-hi{background:#f9731614;color:var(--orange)}
+.d-lo{background:#22c55e14;color:var(--green)}
+.sub-name{flex:1}
+.sub-name strong{font-size:.8rem;display:block}
+.sub-name span{font-size:.68rem;color:var(--sub)}
+.sub-pct{font-size:.8rem;font-weight:700}
+.hi{color:var(--green)}.mid{color:var(--yellow)}.lo{color:var(--red)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ── Main panel ──────────────────────────────────────── */
+.main{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+
+/* KPI strip */
+.kpi-strip{display:flex;gap:10px}
+.kpi{
+  flex:1;background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:14px 16px;
+}
+.kpi-lbl{font-size:.68rem;color:var(--sub);text-transform:uppercase;letter-spacing:.7px}
+.kpi-val{font-size:1.75rem;font-weight:800;margin-top:4px;line-height:1}
+.kpi-hint{font-size:.68rem;color:var(--muted);margin-top:4px}
+
+/* chart grid */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cc{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.cc.w2{grid-column:1/-1}
+.cc h4{font-size:.68rem;color:var(--sub);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+
+/* stat bar at bottom */
+.stat-bar{
+  display:flex;border-radius:var(--r);overflow:hidden;border:1px solid var(--border);
+  flex-shrink:0;
+}
+.sc{flex:1;background:var(--s2);padding:12px 16px;border-right:1px solid var(--border)}
+.sc:last-child{border-right:none}
+.sc label{font-size:.68rem;color:var(--sub);display:block;text-transform:uppercase;letter-spacing:.6px}
+.sc .sv{font-size:1.1rem;font-weight:800;margin-top:3px}
+
+/* placeholder */
+.ph{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;color:var(--muted);text-align:center;
+}
+.ph .pi{font-size:2.5rem;opacity:.35}
+.ph p{font-size:.82rem}
+
+/* spinner */
+.spin{
+  width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);
+  border-radius:50%;animation:rot 1s linear infinite;
+}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* accuracy badge in header */
+.badge{
+  padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:700;
+  display:inline-block;
+}
+.badge-acc{background:#2563eb20;color:var(--blue2);border:1px solid var(--blue)}
+.badge-ok{background:#22c55e18;color:var(--green);border:1px solid #22c55e55}
+.badge-err{background:#ef444418;color:var(--red);border:1px solid #ef444455}
+.badge-warn{background:#f59e0b18;color:var(--yellow);border:1px solid #f59e0b55}
+
+/* inline note / banner */
+.note-banner{
+  background:var(--s2);border:1px solid var(--border);border-left:3px solid var(--yellow);
+  border-radius:var(--r);padding:10px 14px;font-size:.76rem;color:var(--sub);line-height:1.45;
+}
+.note-banner strong{color:var(--text)}
+.err-msg{
+  display:none;background:#ef444414;border:1px solid #ef444455;border-radius:var(--r);
+  padding:8px 11px;font-size:.73rem;color:#fca5a5;line-height:1.4;
+}
+.err-msg.show{display:block}
+.hint-note{font-size:.66rem;color:var(--muted);line-height:1.35;margin-top:-6px}
+
+/* tables & confusion matrix */
+.tbl-wrap{overflow:auto;max-height:360px}
+.data-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
+.data-tbl th,.data-tbl td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+.data-tbl th{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);background:var(--s1)}
+.data-tbl td.num,.data-tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cm-tbl{border-collapse:collapse;font-size:.68rem;width:auto}
+.cm-tbl th,.cm-tbl td{padding:5px 7px;border:1px solid var(--border);text-align:center;min-width:34px}
+.cm-tbl th{background:var(--s1);color:var(--sub);font-weight:600;white-space:nowrap}
+.cm-tbl td{font-variant-numeric:tabular-nums;color:var(--text)}
+.model-btn{
+  width:100%;text-align:left;padding:10px 12px;background:var(--s2);
+  border:1px solid var(--border);border-left:3px solid transparent;border-radius:var(--r);
+  color:var(--text);cursor:pointer;font-size:.8rem;transition:all .15s;
+}
+.model-btn:hover{background:var(--s3)}
+.model-btn.on{border-left-color:var(--blue);background:#2563eb12}
+.model-btn small{display:block;color:var(--sub);font-size:.68rem;margin-top:2px}
+.pred-list{display:flex;flex-direction:column;gap:8px}
+.pred-item{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.pred-item p{font-size:.8rem;line-height:1.4;margin-bottom:6px;color:var(--text)}
+.pred-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.7rem;color:var(--sub)}
+.hdr-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1050px){.ov-grid{grid-template-columns:1fr}}
+.ov-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:18px;display:flex;flex-direction:column;gap:14px}
+.ov-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ov-head h3{font-size:1rem;font-weight:700}
+.ov-head p{font-size:.72rem;color:var(--sub);margin-top:2px}
+.ov-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ov-stat{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.ov-stat span{display:block;font-size:.66rem;color:var(--sub);text-transform:uppercase;letter-spacing:.6px}
+.ov-stat strong{font-size:1.25rem;font-weight:800;margin-top:3px;display:block}
+.btn-link{
+  background:transparent;border:1px solid var(--border);color:var(--blue2);
+  padding:7px 12px;border-radius:var(--r);font-size:.75rem;font-weight:600;
+  cursor:pointer;transition:all .15s;align-self:flex-start;
+}
+.btn-link:hover{border-color:var(--blue2);background:#2563eb14}
+.emo-input{
+  width:100%;min-height:76px;resize:vertical;background:var(--s2);
+  border:1px solid var(--border);border-radius:var(--r);color:var(--text);
+  padding:10px;font-size:.78rem;font-family:inherit;line-height:1.4;
+}
+.emo-input:focus{outline:none;border-color:var(--blue2)}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="hdr">
+  <div>
+    <h1>Human Behavior Analysis</h1>
+    <p>Multi-Pipeline Dashboard &nbsp;·&nbsp; STEW EEG &amp; GoEmotions Text Emotion</p>
+  </div>
+  <div class="hdr-status" id="hdrStatus">
+    <span class="badge badge-warn">Loading…</span>
+  </div>
+</header>
+
+<!-- Tabs -->
+<nav class="tabs">
+  <button class="tab on" data-tab="overview" ><span class="tab-ic">📊</span>Overview</button>
+  <button class="tab"    data-tab="cognitive"><span class="tab-ic">🧠</span>Cognitive</button>
+  <button class="tab"    data-tab="emotion"  ><span class="tab-ic">💛</span>Emotion</button>
+  <button class="tab"    data-tab="activity" ><span class="tab-ic">⚡</span>Activity</button>
+</nav>
+
+<!-- App body -->
+<div class="body">
+
+  <!-- ── Sidebar ── -->
+  <aside class="side">
+    <div class="side-scroll" id="sideOverview">
+      <div>
+        <div class="sec-title">Pipeline Overview</div>
+        <div class="sec-sub">Independent task outputs on a single dashboard</div>
+      </div>
+      <div id="ovSideCards" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="div"></div>
+      <div class="hint-note" style="margin-top:0">
+        Bundle both pipelines with:<br>
+        <code>python run_all_pipelines.py</code><br><br>
+        Enable live text emotion prediction with:<br>
+        <code>python run_all_pipelines.py --serve</code>
+      </div>
+    </div>
+
+    <div class="side-scroll" id="sideCog" style="display:none">
+
+      <!-- Upload section -->
+      <div>
+        <div class="sec-title">Cognitive Workload Analysis</div>
+        <div class="sec-sub">Upload a raw EEG recording (.txt, 14 channels, 128 Hz)</div>
+      </div>
+
+      <label class="upload-box" id="uploadBox">
+        <span>☁️</span><span id="uploadTxt">Select EEG file</span>
+        <input type="file" accept=".txt" id="eegFile" onchange="onFile(this)"/>
+      </label>
+
+      <button class="btn-go" id="goBtn" onclick="doAnalyze()" disabled>Analyze Workload</button>
+      <div class="hint-note">Browser-side FFT ratio heuristic preview (beta+gamma / alpha+delta); does not execute the saved scikit-learn model.</div>
+      <div class="err-msg" id="uploadErr"></div>
+
+      <div class="live-result" id="liveResult">
+        <div class="lr-cell">
+          <label>Heuristic Output</label>
+          <div class="v" id="livePred">—</div>
+        </div>
+        <div class="lr-cell">
+          <label>Ratio Score</label>
+          <div class="v v-conf" id="liveConf">—</div>
+        </div>
+      </div>
+
+      <div class="div"></div>
+
+      <!-- Dataset browser -->
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Dataset Browser</div>
+        <div class="sec-sub">48 subjects · Rest vs Multitasking · 37 windows each</div>
+      </div>
+
+      <div class="pills" id="pills">
+        <button class="pill p-all" onclick="setF('all',this)">All</button>
+        <button class="pill"       onclick="setF('hi',this)" >🔴 Multitasking</button>
+        <button class="pill"       onclick="setF('lo',this)" >🟢 Rest</button>
+      </div>
+
+      <div class="sub-list" id="subList"></div>
+    </div>
+
+    <div class="side-scroll" id="sideEmo" style="display:none">
+      <div>
+        <div class="sec-title">Text Emotion Analysis</div>
+        <div class="sec-sub">GoEmotions single-label subset · TF-IDF</div>
+      </div>
+      <div class="sec-title" style="font-size:.8rem;margin-top:4px">Classifier</div>
+      <div id="emoModelList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Live Text Prediction</div>
+        <div class="sec-sub">Calls the real trained model via <code>--serve</code></div>
+      </div>
+      <textarea id="emoTextInput" class="emo-input" placeholder="Type a sentence to classify its emotion…"></textarea>
+      <button class="btn-go" id="emoPredictBtn" onclick="doPredictEmotion()">Predict Emotion</button>
+      <div class="err-msg" id="emoErr"></div>
+      <div class="live-result" id="emoLiveResult">
+        <div class="lr-cell">
+          <label>Prediction</label>
+          <div class="v" id="emoLivePred" style="color:var(--blue2)">—</div>
+        </div>
+        <div class="lr-cell">
+          <label>Confidence</label>
+          <div class="v v-conf" id="emoLiveConf">—</div>
+        </div>
+      </div>
+      <div id="emoTop3" style="font-size:.72rem;color:var(--sub);line-height:1.5"></div>
+
+      <div class="div"></div>
+      <div class="hint-note" style="margin-top:0">
+        Metrics come from <code>emotion_results.json</code> generated by <code>text_emotion_pipeline.py</code>.
+        Scores are strictly within-task and are not compared to EEG workload or Activity results.
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main panel ── -->
+  <main class="main" id="main">
+    <div class="ph">
+      <div class="spin"></div>
+      <p>Loading results …</p>
+    </div>
+  </main>
+
+</div><!-- /body -->
+
+<script>
+/* ── Globals ─────────────────────────────── */
+Chart.defaults.color       = '#4a5a7a';
+Chart.defaults.borderColor = '#1b2a4a';
+Chart.defaults.font.family = "'Segoe UI',system-ui,sans-serif";
+
+let D = null, E = null, emoModel = 'logistic_regression', filter = 'all', curIdx = 0, CH = {};
+
+function esc(str){
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function computeCogMetrics(data){
+  let tn=0, fp=0, fn=0, tp=0, exact0=0, exact1=0, total=0;
+  let rTn=0, rFp=0, rFn=0, rTp=0;
+  data.subjects.forEach(s=>{
+    const t = s.condition==='hi' ? 1 : 0;
+    const rp = s.mean_prob_multitasking>=0.5 ? 1 : 0;
+    if(t===0 && rp===0) rTn++; else if(t===0) rFp++; else if(rp===0) rFn++; else rTp++;
+    s.predictions.forEach((p,i)=>{
+      const pr=s.probabilities[i];
+      total++;
+      if(pr===0) exact0++; else if(pr===1) exact1++;
+      if(t===0 && p===0) tn++; else if(t===0) fp++; else if(p===0) fn++; else tp++;
+    });
+  });
+  const f1 = (c, fpos, fneg)=>{
+    const prec = (c+fpos)>0 ? c/(c+fpos) : 0;
+    const rec  = (c+fneg)>0 ? c/(c+fneg) : 0;
+    return (prec+rec)>0 ? 2*prec*rec/(prec+rec) : 0;
+  };
+  const winMacroF1 = (f1(tn,fn,fp)+f1(tp,fp,fn))/2;
+  const recMacroF1 = (f1(rTn,rFn,rFp)+f1(rTp,rFp,rFn))/2;
+  const winAcc = total ? (tn+tp)/total*100 : 0;
+  const recAcc = data.subjects.length ? (rTn+rTp)/data.subjects.length*100 : 0;
+  const satPct = total ? (exact0+exact1)/total*100 : 0;
+  return {tn,fp,fn,tp,rTn,rFp,rFn,rTp,winAcc,winMacroF1,recAcc,recMacroF1,satPct,total};
+}
+
+/* ── Load data (combined bundle with individual fallbacks) ─── */
+let activeTab = 'overview';
+let bundleMeta = null;
+
+function updateHeaderStatus(){
+  const cogBadge = D ? '<span class="badge badge-ok">Cognitive: Ready</span>' : '<span class="badge badge-warn">Cognitive: Missing</span>';
+  const emoBadge = E ? '<span class="badge badge-ok">Emotion: Ready</span>' : '<span class="badge badge-warn">Emotion: Pending</span>';
+  document.getElementById('hdrStatus').innerHTML = cogBadge + emoBadge;
+}
+
+function goTab(tabName){
+  const btn = document.querySelector(`.tab[data-tab="${tabName}"]`);
+  if(btn) btn.click();
+}
+
+async function fetchJsonSafe(url){
+  try{
+    const r = await fetch(url);
+    if(!r.ok) return null;
+    return await r.json();
+  }catch(_){ return null; }
+}
+
+async function bootstrap(){
+  const combined = await fetchJsonSafe('combined_dashboard.json');
+  if(combined){
+    bundleMeta = combined;
+    D = combined.cognitive || null;
+    E = combined.emotion || null;
+  } else {
+    const [cog, emo] = await Promise.all([
+      fetchJsonSafe('results.json'),
+      fetchJsonSafe('emotion_results.json'),
+    ]);
+    D = cog;
+    E = emo;
+  }
+  if(E && !E.models[emoModel]){
+    emoModel = E.models.logistic_regression ? 'logistic_regression' : Object.keys(E.models)[0];
+  }
+  updateHeaderStatus();
+  if(D) buildList();
+  renderOverview();
+}
+
+function renderOverview(){
+  killCharts();
+  const M = D ? computeCogMetrics(D) : null;
+  const emoLog = E?.models?.logistic_regression || (E ? E.models[Object.keys(E.models)[0]] : null);
+  const emoNb  = E?.models?.multinomial_nb || null;
+
+  // Sidebar quick cards
+  document.getElementById('ovSideCards').innerHTML = `
+    <button class="model-btn" onclick="goTab('cognitive')">
+      <strong>🧠 Pipeline 1 · Cognitive</strong>
+      <small>${D ? `${D.n_subjects} subjects · ${M.winAcc.toFixed(2)}% acc` : 'results.json not found'}</small>
+    </button>
+    <button class="model-btn" onclick="goTab('emotion')">
+      <strong>💛 Pipeline 2 · Text Emotion</strong>
+      <small>${E ? `${E.labels.length} classes · ${emoLog.test.macro_f1} macro F1` : 'Run text_emotion_pipeline.py'}</small>
+    </button>
+    <button class="model-btn" onclick="goTab('activity')">
+      <strong>⚡ Pipeline 3 · Activity</strong>
+      <small>UCI HAR · Not implemented yet</small>
+    </button>
+  `;
+
+  // Cognitive Overview Card
+  const cogCard = D ? `
+    <div class="ov-card">
+      <div class="ov-head">
+        <div>
+          <h3>🧠 Cognitive Workload (STEW EEG)</h3>
+          <p>${D.n_subjects} subjects · ${D.n_records} recordings · Logistic Regression</p>
+        </div>
+        <span class="badge ${M.satPct>=80?'badge-warn':'badge-ok'}">${M.satPct>=80?'Needs Retrain':'Ready'}</span>
+      </div>
+      <div class="ov-metrics">
+        <div class="ov-stat"><span>Window Accuracy</span><strong>${M.winAcc.toFixed(2)}%</strong></div>
+        <div class="ov-stat"><span>Window Macro F1</span><strong>${M.winMacroF1.toFixed(4)}</strong></div>
+        <div class="ov-stat"><span>Recording Accuracy</span><strong>${M.recAcc.toFixed(2)}%</strong></div>
+        <div class="ov-stat"><span>Prob. Saturation</span><strong style="color:${M.satPct>=80?'var(--yellow)':'var(--green)'}">${M.satPct.toFixed(1)}%</strong></div>
+      </div>
+      <div>
+        <div style="font-size:.66rem;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Window Confusion Matrix</div>
+        <table class="cm-tbl">
+          <tr><th>True \\ Pred</th><th>Rest (0)</th><th>Multi (1)</th></tr>
+          <tr><th>Rest (0)</th><td style="background:#22c55e22">${M.tn}</td><td style="background:#ef444422">${M.fp}</td></tr>
+          <tr><th>Multi (1)</th><td style="background:#ef444422">${M.fn}</td><td style="background:#22c55e22">${M.tp}</td></tr>
+        </table>
+      </div>
+      <canvas id="ovCogChart" height="120"></canvas>
+      <button class="btn-link" onclick="goTab('cognitive')">Open Cognitive Explorer →</button>
+    </div>` : `
+    <div class="ov-card">
+      <div class="ov-head">
+        <div><h3>🧠 Cognitive Workload (STEW EEG)</h3><p>Pipeline 1 output not found</p></div>
+        <span class="badge badge-err">Missing</span>
+      </div>
+      <p style="font-size:.8rem;color:var(--sub);line-height:1.5">Run <code>python run_inference.py</code> with <code>STEW_Dataset/</code> present to generate <code>results.json</code>.</p>
+    </div>`;
+
+  // Emotion Overview Card
+  const emoCard = E ? `
+    <div class="ov-card">
+      <div class="ov-head">
+        <div>
+          <h3>💛 Text-Based Emotion (GoEmotions)</h3>
+          <p>${E.labels.length} single-label classes · ${esc(E.split_strategy)}</p>
+        </div>
+        <span class="badge badge-ok">Ready</span>
+      </div>
+      <div class="ov-metrics">
+        <div class="ov-stat"><span>LogReg Test Acc</span><strong>${emoLog.test.accuracy_pct}%</strong></div>
+        <div class="ov-stat"><span>LogReg Macro F1</span><strong>${emoLog.test.macro_f1}</strong></div>
+        <div class="ov-stat"><span>NB Test Acc</span><strong>${emoNb ? emoNb.test.accuracy_pct+'%' : '—'}</strong></div>
+        <div class="ov-stat"><span>NB Macro F1</span><strong>${emoNb ? emoNb.test.macro_f1 : '—'}</strong></div>
+      </div>
+      <div class="tbl-wrap" style="max-height:170px">
+        <table class="data-tbl">
+          <tr><th>Model</th><th class="num">Test Acc</th><th class="num">Macro F1</th><th class="num">Train(s)</th></tr>
+          ${Object.keys(E.models).map(k=>{
+            const m=E.models[k];
+            const nm={majority_baseline:'Majority Baseline',logistic_regression:'Logistic Regression',multinomial_nb:'Multinomial NB'}[k]||k;
+            return `<tr><td>${esc(nm)}</td><td class="num">${m.test.accuracy_pct}%</td><td class="num"><strong>${m.test.macro_f1}</strong></td><td class="num">${m.train_time_sec}s</td></tr>`;
+          }).join('')}
+        </table>
+      </div>
+      <canvas id="ovEmoChart" height="120"></canvas>
+      <button class="btn-link" onclick="goTab('emotion')">Open Emotion Explorer →</button>
+    </div>` : `
+    <div class="ov-card">
+      <div class="ov-head">
+        <div><h3>💛 Text-Based Emotion (GoEmotions)</h3><p>Pipeline 2 output pending</p></div>
+        <span class="badge badge-warn">Pending</span>
+      </div>
+      <p style="font-size:.8rem;color:var(--sub);line-height:1.6">
+        Place GoEmotions TSV splits (<code>train.tsv</code>, <code>dev.tsv</code>, <code>test.tsv</code>) in <code>GoEmotions_Dataset/</code> and run:<br>
+        <code style="background:var(--s1);padding:3px 8px;border-radius:5px;display:inline-block;margin-top:6px">python run_all_pipelines.py --serve</code>
+      </p>
+      <button class="btn-link" onclick="goTab('emotion')">Open Emotion Tab →</button>
+    </div>`;
+
+  const genLine = bundleMeta?.generated_at
+    ? ` · Bundle generated ${esc(bundleMeta.generated_at.replace('T',' ').slice(0,19))} UTC`
+    : ' · Loaded directly from individual JSON files';
+
+  document.getElementById('main').innerHTML = `
+    <div class="note-banner">
+      <strong>Independent pipelines:</strong> Cognitive Workload and Text Emotion are shown side-by-side for convenience${genLine}.
+      Per the project survey design, scores from different datasets/tasks are <strong>not compared</strong> against each other.
+    </div>
+    <div class="ov-grid">
+      ${cogCard}
+      ${emoCard}
+    </div>`;
+
+  if(D){
+    const loAcc = D.subjects.filter(s=>s.condition==='lo').reduce((a,s)=>a+s.accuracy,0) / Math.max(1, D.subjects.filter(s=>s.condition==='lo').length);
+    const hiAcc = D.subjects.filter(s=>s.condition==='hi').reduce((a,s)=>a+s.accuracy,0) / Math.max(1, D.subjects.filter(s=>s.condition==='hi').length);
+    CH.ovC = new Chart(document.getElementById('ovCogChart'),{
+      type:'bar',
+      data:{
+        labels:['Rest (lo) Mean Acc', 'Multitasking (hi) Mean Acc', 'Window Acc'],
+        datasets:[{
+          data:[+loAcc.toFixed(2), +hiAcc.toFixed(2), +M.winAcc.toFixed(2)],
+          backgroundColor:['#22c55e33','#f9731633','#3b82f633'],
+          borderColor:['#22c55e','#f97316','#3b82f6'],borderWidth:2,borderRadius:5
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#1b2a4a'}},x:{grid:{display:false}}}
+      }
+    });
+  }
+
+  if(E){
+    const labels = E.labels;
+    const f1Vals = labels.map(l=>emoLog.test.per_class[l]?.f1 ?? 0);
+    CH.ovE = new Chart(document.getElementById('ovEmoChart'),{
+      type:'bar',
+      data:{
+        labels:labels,
+        datasets:[{
+          data:f1Vals,
+          backgroundColor:'#f59e0b33',
+          borderColor:'#f59e0b',borderWidth:1.5,borderRadius:4
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{display:false}},
+        scales:{
+          y:{min:0,max:1,grid:{color:'#1b2a4a'}},
+          x:{grid:{display:false},ticks:{maxRotation:45,minRotation:0,font:{size:9}}}
+        }
+      }
+    });
+  }
+}
+
+bootstrap();
+
+/* ── Filter ──────────────────────────────── */
+function setF(f, btn){
+  filter=f;
+  document.querySelectorAll('.pill').forEach(p=>p.className='pill');
+  btn.className=`pill p-${f}`;
+  buildList();
+}
+
+/* ── Subject list ────────────────────────── */
+function buildList(){
+  const el=document.getElementById('subList');
+  el.innerHTML='';
+  const list = filter==='all' ? D.subjects : D.subjects.filter(s=>s.condition===filter);
+  list.forEach(s=>{
+    const gi=D.subjects.indexOf(s);
+    const isH=s.condition==='hi';
+    const a=s.accuracy;
+    const ac=a>=70?'hi':a>=45?'mid':'lo';
+    const d=document.createElement('div');
+    d.className='sub-item'+(gi===curIdx?' on':'');
+    d.innerHTML=`
+      <div class="sub-dot ${isH?'d-hi':'d-lo'}">S${String(s.subject).padStart(2,'0')}</div>
+      <div class="sub-name">
+        <strong>${isH?'Multitasking':'Rest'} · Sub ${s.subject}</strong>
+        <span>${a}% acc &nbsp;·&nbsp; ${(s.mean_prob_multitasking*100).toFixed(0)}% avg P(M)</span>
+      </div>
+      <div class="sub-pct ${ac}">${a}%</div>`;
+    d.onclick=()=>{ curIdx=gi; buildList(); show(s); };
+    el.appendChild(d);
+  });
+}
+
+/* ── Destroy charts ──────────────────────── */
+function killCharts(){ Object.values(CH).forEach(c=>c.destroy()); CH={}; }
+
+/* ── Accent color ────────────────────────── */
+function ac(a){ return a>=70?'var(--green)':a>=45?'var(--yellow)':'var(--red)'; }
+
+/* ── Show subject detail ─────────────────── */
+function show(s){
+  killCharts();
+  const isH      = s.condition==='hi';
+  const trueLbl  = isH?'Multitasking':'Rest';
+  const predIsM  = s.mean_prob_multitasking >= 0.5;
+  const predLbl  = predIsM ? 'Multitasking' : 'Rest';
+  const predCol  = predIsM ? 'var(--orange)' : 'var(--green)';
+  const isRight  = (predIsM === isH);
+  const predConf = ((predIsM ? s.mean_prob_multitasking : 1 - s.mean_prob_multitasking) * 100).toFixed(1);
+  const meanPM   = (s.mean_prob_multitasking*100).toFixed(1);
+  const col      = isH?'var(--orange)':'var(--green)';
+  const nR       = s.predictions.filter(p=>p===0).length;
+  const nM       = s.predictions.filter(p=>p===1).length;
+  const diff     = s.ratings?.difficulty;
+  const fat      = s.ratings?.fatigue;
+  const M        = computeCogMetrics(D);
+
+  document.getElementById('main').innerHTML=`
+
+    <!-- KPI strip -->
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-lbl">Model Prediction</div>
+        <div class="kpi-val" style="color:${predCol}">${predLbl}</div>
+        <div class="kpi-hint">True: ${trueLbl} &nbsp;<span class="badge ${isRight?'badge-ok':'badge-err'}">${isRight?'Correct':'Wrong'}</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Pred. Confidence</div>
+        <div class="kpi-val" style="color:${predCol}">${predConf}%</div>
+        <div class="kpi-hint">Mean P(Multitasking): ${meanPM}%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Window Accuracy</div>
+        <div class="kpi-val" style="color:${ac(s.accuracy)}">${s.accuracy}%</div>
+        <div class="kpi-hint">${s.n_windows} × 4s windows</div>
+      </div>
+      ${diff!=null?`<div class="kpi">
+        <div class="kpi-lbl">Self-Rating</div>
+        <div class="kpi-val" style="color:var(--blue2)">${diff}<span style="font-size:1rem;color:var(--muted)">/9</span></div>
+        <div class="kpi-hint">Difficulty &nbsp;·&nbsp; Fatigue: ${fat}/9</div>
+      </div>`:`<div class="kpi">
+        <div class="kpi-lbl">Self-Rating</div>
+        <div class="kpi-val" style="color:var(--muted)">N/A</div>
+        <div class="kpi-hint">Missing in ratings.txt</div>
+      </div>`}
+    </div>
+
+    ${M.satPct>=80?`<div class="note-banner"><strong>Diagnostic warning:</strong> ${M.satPct.toFixed(1)}% of all window probabilities in <code>results.json</code> are saturated at exact <code>0.0</code> or <code>1.0</code>. Retrain with DC removal/bandpass filtering and subject-wise cross-validation before trusting these scores.</div>`:''}
+
+    <!-- Timeline (full width) -->
+    <div class="cg">
+      <div class="cc w2">
+        <h4>Multitasking Probability — per 4s window (True: ${trueLbl})</h4>
+        <canvas id="cTime" height="80"></canvas>
+      </div>
+
+      <!-- Band power bar -->
+      <div class="cc">
+        <h4>EEG Band Power (avg across channels)</h4>
+        <canvas id="cBand"></canvas>
+      </div>
+
+      <!-- Prediction split donut -->
+      <div class="cc">
+        <h4>Window-Level Prediction Split</h4>
+        <canvas id="cDnt"></canvas>
+      </div>
+
+      <!-- Dataset-wide metrics & confusion matrix -->
+      <div class="cc w2">
+        <h4>Dataset-Wide Evaluation Summary (${M.total} windows · ${D.n_records} recordings)</h4>
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div>
+            <table class="cm-tbl">
+              <tr><th>True \\ Pred</th><th>Rest (0)</th><th>Multi (1)</th></tr>
+              <tr><th>Rest (0)</th><td style="background:#22c55e22">${M.tn}</td><td style="background:#ef444422">${M.fp}</td></tr>
+              <tr><th>Multi (1)</th><td style="background:#ef444422">${M.fn}</td><td style="background:#22c55e22">${M.tp}</td></tr>
+            </table>
+          </div>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.82rem">
+            <div><span style="color:var(--sub);font-size:.7rem;display:block">WINDOW ACC</span><strong>${M.winAcc.toFixed(2)}%</strong></div>
+            <div><span style="color:var(--sub);font-size:.7rem;display:block">WINDOW MACRO F1</span><strong>${M.winMacroF1.toFixed(4)}</strong></div>
+            <div><span style="color:var(--sub);font-size:.7rem;display:block">RECORDING ACC</span><strong>${M.recAcc.toFixed(2)}%</strong></div>
+            <div><span style="color:var(--sub);font-size:.7rem;display:block">RECORDING MACRO F1</span><strong>${M.recMacroF1.toFixed(4)}</strong></div>
+            <div><span style="color:var(--sub);font-size:.7rem;display:block">PROB. SATURATION</span><strong style="color:${M.satPct>=80?'var(--yellow)':'var(--green)'}">${M.satPct.toFixed(1)}%</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary stat bar -->
+    <div class="stat-bar">
+      <div class="sc">
+        <label>Subject</label>
+        <div class="sv">Sub ${String(s.subject).padStart(2,'0')} &nbsp;<span style="color:${col};font-size:.85rem">${trueLbl}</span></div>
+      </div>
+      <div class="sc">
+        <label>Predicted Multitasking</label>
+        <div class="sv">${nM} / ${s.n_windows} windows</div>
+      </div>
+      <div class="sc">
+        <label>Predicted Rest</label>
+        <div class="sv">${nR} / ${s.n_windows} windows</div>
+      </div>
+      <div class="sc">
+        <label>Dataset Overall Acc</label>
+        <div class="sv">${D.overall_accuracy}%</div>
+      </div>
+    </div>`;
+
+  /* ── Chart 1: Timeline ── */
+  CH.t = new Chart(document.getElementById('cTime'),{
+    type:'line',
+    data:{
+      labels: s.windows_time.map(t=>t.toFixed(0)+'s'),
+      datasets:[{
+        data: s.probabilities.map(p=>+(p*100).toFixed(2)),
+        borderColor: isH?'#f97316':'#22c55e',
+        backgroundColor: isH?'#f9731614':'#22c55e14',
+        borderWidth:2, fill:true, tension:0.3,
+        pointRadius:0, pointHoverRadius:5,
+        pointBackgroundColor: isH?'#f97316':'#22c55e',
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{display:false},
+        annotation:{annotations:{t50:{
+          type:'line',yMin:50,yMax:50,
+          borderColor:'#ffffff25',borderWidth:1,borderDash:[5,4],
+          label:{content:'50%',display:true,position:'end',
+            color:'#4a5a7a',font:{size:10},backgroundColor:'transparent'}
+        }}},
+        tooltip:{callbacks:{label:c=>` ${c.parsed.y.toFixed(1)}% P(Multitasking)`}}
+      },
+      scales:{
+        y:{min:0,max:100,
+          ticks:{callback:v=>v+'%',stepSize:25},
+          grid:{color:'#1b2a4a'},
+          title:{display:true,text:'P(Multitasking)',color:'#4a5a7a',font:{size:11}}},
+        x:{ticks:{maxTicksLimit:16,color:'#4a5a7a'},grid:{color:'#1b2a4a'}}
+      }
+    }
+  });
+
+  /* ── Chart 2: Band power ── */
+  const bk=Object.keys(s.band_avg);
+  const bv=Object.values(s.band_avg);
+  const bc=['#6366f1','#0ea5e9','#22c55e','#f59e0b','#f97316'];
+  CH.b = new Chart(document.getElementById('cBand'),{
+    type:'bar',
+    data:{
+      labels:bk.map(b=>b[0].toUpperCase()+b.slice(1)),
+      datasets:[{
+        data:bv,
+        backgroundColor:bc.map(c=>c+'33'),
+        borderColor:bc,borderWidth:2,
+        borderRadius:6,borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{grid:{color:'#1b2a4a'},ticks:{color:'#4a5a7a'},
+          title:{display:true,text:'µV²/Hz',color:'#4a5a7a',font:{size:10}}},
+        x:{grid:{display:false},ticks:{color:'#94a3b8'}}
+      }
+    }
+  });
+
+  /* ── Chart 3: Donut ── */
+  CH.d = new Chart(document.getElementById('cDnt'),{
+    type:'doughnut',
+    data:{
+      labels:['Rest','Multitasking'],
+      datasets:[{
+        data:[nR,nM],
+        backgroundColor:['#22c55e18','#f9731618'],
+        borderColor:['#22c55e','#f97316'],
+        borderWidth:2,hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true,cutout:'65%',
+      plugins:{
+        legend:{position:'bottom',
+          labels:{color:'#94a3b8',boxWidth:10,padding:14,font:{size:12}}},
+        tooltip:{callbacks:{
+          label:c=>` ${c.label}: ${c.parsed} (${(c.parsed/s.n_windows*100).toFixed(1)}%)`
+        }}
+      }
+    }
+  });
+}
+
+/* ── Emotion tab loader & renderer ───────── */
+function loadEmotion(){
+  if(E){ renderEmotion(); return; }
+  document.getElementById('main').innerHTML=`<div class="ph"><div class="spin"></div><p>Loading emotion_results.json …</p></div>`;
+  fetch('emotion_results.json')
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(d=>{ E=d; if(!E.models[emoModel]) emoModel=Object.keys(E.models)[0]; updateHeaderStatus(); renderEmotion(); })
+    .catch(e=>{
+      document.getElementById('emoModelList').innerHTML='';
+      document.getElementById('main').innerHTML=`<div class="ph">
+        <span class="pi">💛</span>
+        <strong style="color:var(--text)">emotion_results.json not found</strong>
+        <p style="max-width:460px;line-height:1.6">
+          Place GoEmotions TSV splits (<code>train.tsv</code>, <code>dev.tsv</code>, <code>test.tsv</code>) in <code>GoEmotions_Dataset/</code> and run:<br>
+          <code style="background:var(--s2);padding:3px 9px;border-radius:5px;display:inline-block;margin-top:6px">python text_emotion_pipeline.py</code>
+        </p>
+        <p style="color:var(--muted);font-size:.72rem">${esc(e.message)}</p>
+      </div>`;
+    });
+}
+
+function renderEmotion(){
+  killCharts();
+  const labels = E.labels;
+  const mKeys = Object.keys(E.models);
+  const pretty = k => ({
+    majority_baseline:'Majority Baseline',
+    logistic_regression:'Logistic Regression',
+    multinomial_nb:'Multinomial Naive Bayes'
+  }[k] || k);
+
+  // Sidebar model selector
+  const listEl = document.getElementById('emoModelList');
+  listEl.innerHTML='';
+  mKeys.forEach(k=>{
+    const md = E.models[k];
+    const b = document.createElement('button');
+    b.className = 'model-btn' + (k===emoModel ? ' on' : '');
+    b.innerHTML = `<strong>${esc(pretty(k))}</strong><small>Test Acc: ${md.test.accuracy_pct}% · Macro F1: ${md.test.macro_f1}</small>`;
+    b.onclick = ()=>{ emoModel=k; renderEmotion(); };
+    listEl.appendChild(b);
+  });
+
+  const md = E.models[emoModel];
+  const tm = md.test;
+  const cm = tm.confusion_matrix;
+  const maxCell = Math.max(1, ...cm.flat());
+
+  // Confusion matrix HTML heatmap
+  let cmHtml = '<table class="cm-tbl"><tr><th>True \\ Pred</th>' +
+    labels.map(l=>`<th title="${esc(l)}">${esc(l.slice(0,6))}</th>`).join('') + '</tr>';
+  cm.forEach((row, i)=>{
+    cmHtml += `<tr><th title="${esc(labels[i])}">${esc(labels[i])}</th>`;
+    row.forEach((val, j)=>{
+      const alpha = (val / maxCell * 0.72).toFixed(2);
+      const bg = i===j ? `rgba(34,197,94,${alpha})` : `rgba(59,130,246,${alpha})`;
+      cmHtml += `<td style="background:${val>0?bg:'transparent'}" title="${esc(labels[i])} -> ${esc(labels[j])}: ${val}">${val}</td>`;
+    });
+    cmHtml += '</tr>';
+  });
+  cmHtml += '</table>';
+
+  // Comparison rows
+  const cmpRows = mKeys.map(k=>{
+    const m = E.models[k];
+    return `<tr>
+      <td><strong>${esc(pretty(k))}</strong></td>
+      <td class="num">${m.validation.accuracy_pct}%</td>
+      <td class="num">${m.validation.macro_f1}</td>
+      <td class="num">${m.test.accuracy_pct}%</td>
+      <td class="num"><strong>${m.test.macro_f1}</strong></td>
+      <td class="num">${m.train_time_sec}s</td>
+      <td class="num">${m.model_size_kb!=null?m.model_size_kb+' KB':'—'}</td>
+    </tr>`;
+  }).join('');
+
+  // Top confused pairs
+  const confRows = (tm.top_confused_pairs || []).map(p=>
+    `<tr><td>${esc(p.true_label)}</td><td>${esc(p.predicted_label)}</td><td class="num">${p.count}</td></tr>`
+  ).join('') || '<tr><td colspan="3" style="color:var(--muted)">No misclassifications</td></tr>';
+
+  // Sample predictions (from Logistic Regression)
+  const samplesHtml = (E.sample_test_predictions_logreg || []).slice(0,10).map(s=>`
+    <div class="pred-item">
+      <p>${esc(s.text)}</p>
+      <div class="pred-meta">
+        <span>True: <strong>${esc(s.true_label)}</strong></span>
+        <span>Pred: <strong>${esc(s.predicted_label)}</strong></span>
+        <span>Conf: ${(s.confidence*100).toFixed(1)}%</span>
+        <span class="badge ${s.correct?'badge-ok':'badge-err'}">${s.correct?'Correct':'Wrong'}</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('main').innerHTML=`
+    <div class="note-banner"><strong>Within-task evaluation:</strong> ${esc(E.dataset)} · Split: <code>${esc(E.split_strategy)}</code>. Scores below must not be compared against EEG workload or Activity recognition tasks.</div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-lbl">Test Accuracy</div>
+        <div class="kpi-val" style="color:var(--blue2)">${tm.accuracy_pct}%</div>
+        <div class="kpi-hint">${esc(pretty(emoModel))}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Test Macro F1</div>
+        <div class="kpi-val" style="color:var(--green)">${tm.macro_f1}</div>
+        <div class="kpi-hint">Weighted F1: ${tm.weighted_f1}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Classes</div>
+        <div class="kpi-val" style="color:var(--text)">${labels.length}</div>
+        <div class="kpi-hint">Single-label subset</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Test Samples</div>
+        <div class="kpi-val" style="color:var(--text)">${tm.n_samples}</div>
+        <div class="kpi-hint">${tm.infer_ms_per_1000} ms / 1k texts</div>
+      </div>
+    </div>
+
+    <div class="cg">
+      <div class="cc w2">
+        <h4>Model Comparison (Baseline vs Lightweight Classifiers)</h4>
+        <div class="tbl-wrap">
+          <table class="data-tbl">
+            <tr><th>Model</th><th class="num">Val Acc</th><th class="num">Val Macro F1</th><th class="num">Test Acc</th><th class="num">Test Macro F1</th><th class="num">Train Time</th><th class="num">Model Size</th></tr>
+            ${cmpRows}
+          </table>
+        </div>
+      </div>
+
+      <div class="cc w2">
+        <h4>Per-Class Test F1-Score (${esc(pretty(emoModel))})</h4>
+        <canvas id="cEmoF1" height="90"></canvas>
+      </div>
+
+      <div class="cc w2">
+        <h4>Test Confusion Matrix (${esc(pretty(emoModel))})</h4>
+        <div class="tbl-wrap">${cmHtml}</div>
+      </div>
+
+      <div class="cc">
+        <h4>Top Confused Label Pairs</h4>
+        <div class="tbl-wrap">
+          <table class="data-tbl">
+            <tr><th>True</th><th>Predicted</th><th class="num">Count</th></tr>
+            ${confRows}
+          </table>
+        </div>
+      </div>
+
+      <div class="cc">
+        <h4>Sample Test Predictions (Logistic Regression)</h4>
+        <div class="tbl-wrap"><div class="pred-list">${samplesHtml}</div></div>
+      </div>
+    </div>`;
+
+  const f1Vals = labels.map(l=>tm.per_class[l]?.f1 ?? 0);
+  CH.ef1 = new Chart(document.getElementById('cEmoF1'),{
+    type:'bar',
+    data:{
+      labels:labels,
+      datasets:[{
+        data:f1Vals,
+        backgroundColor:'#3b82f633',
+        borderColor:'#3b82f6',borderWidth:1.5,borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{min:0,max:1,grid:{color:'#1b2a4a'},ticks:{color:'#4a5a7a'}},
+        x:{grid:{display:false},ticks:{color:'#94a3b8',maxRotation:45,minRotation:0,font:{size:10}}}
+      }
+    }
+  });
+}
+
+/* ── Live Text Emotion prediction (requires --serve) ── */
+async function doPredictEmotion(){
+  const txt = document.getElementById('emoTextInput').value.trim();
+  const errEl = document.getElementById('emoErr');
+  const resEl = document.getElementById('emoLiveResult');
+  const top3El = document.getElementById('emoTop3');
+  const btn = document.getElementById('emoPredictBtn');
+  errEl.classList.remove('show');
+  resEl.classList.remove('show');
+  top3El.innerHTML = '';
+
+  if(!txt){
+    errEl.textContent = 'Enter a sentence first.';
+    errEl.classList.add('show');
+    return;
+  }
+  const modelKey = (emoModel==='multinomial_nb') ? 'multinomial_nb' : 'logistic_regression';
+  btn.disabled = true; btn.textContent = 'Predicting…';
+  try{
+    const r = await fetch('/api/predict-emotion',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:txt, model:modelKey})
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+    document.getElementById('emoLivePred').textContent = data.prediction;
+    document.getElementById('emoLiveConf').textContent = data.confidence!=null ? (data.confidence*100).toFixed(1)+'%' : '—';
+    resEl.classList.add('show');
+    if(data.top3?.length){
+      top3El.innerHTML = 'Top 3: ' + data.top3.map(x=>`<strong>${esc(x.label)}</strong> ${(x.prob*100).toFixed(1)}%`).join(' · ');
+    }
+  }catch(e){
+    errEl.textContent = 'Live API unavailable. Run: python run_all_pipelines.py --serve (' + e.message + ')';
+    errEl.classList.add('show');
+  }finally{
+    btn.disabled = false; btn.textContent = 'Predict Emotion';
+  }
+}
+
+/* ── Tab switching ───────────────────────── */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    const tab = t.dataset.tab;
+    activeTab = tab;
+    document.getElementById('sideOverview').style.display = (tab==='overview' || tab==='activity') ? 'flex' : 'none';
+    document.getElementById('sideCog').style.display      = tab==='cognitive' ? 'flex' : 'none';
+    document.getElementById('sideEmo').style.display      = tab==='emotion'   ? 'flex' : 'none';
+    if(tab==='overview'){
+      renderOverview();
+    } else if(tab==='emotion'){
+      loadEmotion();
+    } else if(tab==='activity'){
+      killCharts();
+      document.getElementById('main').innerHTML=`<div class="ph">
+        <span class="pi">⚡</span>
+        <strong style="color:var(--text)">Activity Analysis (UCI HAR)</strong>
+        <p>Pipeline not implemented yet.<br>Switch to <strong>Overview</strong>, <strong>Cognitive</strong>, or <strong>Emotion</strong>.</p>
+      </div>`;
+    } else if(D){
+      show(D.subjects[curIdx]);
+    } else {
+      document.getElementById('main').innerHTML=`<div class="ph">
+        <span class="pi">⚠️</span>
+        <strong style="color:var(--text)">results.json not found</strong>
+        <p>Run <code>python run_inference.py</code> to generate Cognitive Workload outputs.</p>
+      </div>`;
+    }
+  };
+});
+
+/* ── File upload ─────────────────────────── */
+let eegRaw=null;
+function showUploadErr(msg){
+  const el=document.getElementById('uploadErr');
+  el.textContent=msg;
+  el.classList.toggle('show', !!msg);
+}
+function onFile(inp){
+  const f=inp.files[0]; if(!f)return;
+  showUploadErr('');
+  document.getElementById('liveResult').classList.remove('show');
+  document.getElementById('uploadTxt').textContent=f.name;
+  document.getElementById('uploadBox').classList.add('ok');
+  document.getElementById('goBtn').disabled=true;
+  const r=new FileReader();
+  r.onload=e=>{
+    const lines = e.target.result.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const parsed = [];
+    for(let i=0;i<lines.length;i++){
+      const vals = lines[i].split(/[\s,]+/).map(Number);
+      if(vals.some(v=>!Number.isFinite(v))){
+        eegRaw=null;
+        showUploadErr(`Invalid non-numeric value at row ${i+1}.`);
+        return;
+      }
+      if(vals.length !== 14){
+        eegRaw=null;
+        showUploadErr(`Expected 14 numeric channels per row, found ${vals.length} at row ${i+1}.`);
+        return;
+      }
+      parsed.push(vals);
+    }
+    if(parsed.length < 512){
+      eegRaw=null;
+      showUploadErr(`Recording too short: ${parsed.length} samples found; at least 512 (4s at 128 Hz) required.`);
+      return;
+    }
+    eegRaw = parsed;
+    document.getElementById('goBtn').disabled=false;
+  };
+  r.onerror=()=>{ eegRaw=null; showUploadErr('Failed to read selected file.'); };
+  r.readAsText(f);
+}
+
+function doAnalyze(){
+  if(!eegRaw)return;
+  const btn=document.getElementById('goBtn');
+  btn.disabled=true; btn.textContent='Analyzing…';
+  showUploadErr('');
+
+  // Run in next tick to allow UI update
+  setTimeout(()=>{
+    try{
+      const FS=128,WIN=512;
+      const nS=eegRaw.length, nC=14;
+      const raw=Array.from({length:nC},(_,c)=>eegRaw.map(r=>r[c]));
+      let probs=[];
+      for(let st=0;st+WIN<=nS;st+=WIN){
+        let alpha=0,beta=0,delta=0,gamma=0;
+        for(let c=0;c<nC;c++){
+          const ep=raw[c].slice(st,st+WIN);
+          delta+=bp(ep,FS,1,4); alpha+=bp(ep,FS,8,13);
+          beta+=bp(ep,FS,13,30); gamma+=bp(ep,FS,30,45);
+        }
+        const r=(beta+gamma)/(alpha+delta+1e-9);
+        probs.push(Math.min(1,Math.max(0,r/(r+1))));
+      }
+      if(!probs.length) throw new Error('No complete 4-second (512-sample) windows found.');
+      const mp=probs.reduce((a,b)=>a+b,0)/probs.length;
+      const pred=mp>=0.5?'Multitasking':'Rest';
+      const score=(pred==='Multitasking'?mp:1-mp);
+      const pe=document.getElementById('livePred');
+      pe.textContent=pred;
+      pe.className='v '+(pred==='Multitasking'?'v-multi':'v-rest');
+      document.getElementById('liveConf').textContent=(score*100).toFixed(0)+'%';
+      document.getElementById('liveResult').classList.add('show');
+    }catch(e){showUploadErr('Error analyzing file: '+e.message);}
+    btn.disabled=false; btn.textContent='Analyze Workload';
+  },50);
+}
+
+/* FFT-based band power (Cooley-Tukey, power of 2 only) */
+function bp(sig,fs,lo,hi){
+  const N=nextPow2(sig.length);
+  const padded=new Float64Array(N);
+  sig.forEach((v,i)=>padded[i]=v);
+  const fft=fftReal(padded);
+  const fRes=fs/N;
+  const i0=Math.round(lo/fRes), i1=Math.min(Math.round(hi/fRes),N/2-1);
+  let p=0;
+  for(let k=i0;k<=i1;k++) p+=(fft[k]*fft[k])/(N*N)*fRes;
+  return p;
+}
+function nextPow2(n){let p=1;while(p<n)p<<=1;return p;}
+function fftReal(x){
+  // Returns magnitude spectrum (DFT via Cooley-Tukey)
+  const N=x.length;
+  if(N===1)return new Float64Array([Math.abs(x[0])]);
+  const even=new Float64Array(N/2), odd=new Float64Array(N/2);
+  for(let i=0;i<N/2;i++){even[i]=x[2*i];odd[i]=x[2*i+1];}
+  const E=fftComplex(Array.from(even)), O=fftComplex(Array.from(odd));
+  const mag=new Float64Array(N/2);
+  for(let k=0;k<N/2;k++){
+    const a=-2*Math.PI*k/N;
+    const tr=Math.cos(a)*O[k][0]-Math.sin(a)*O[k][1];
+    const ti=Math.cos(a)*O[k][1]+Math.sin(a)*O[k][0];
+    mag[k]=Math.sqrt((E[k][0]+tr)**2+(E[k][1]+ti)**2);
+  }
+  return mag;
+}
+function fftComplex(x){
+  const N=x.length;
+  if(N===1)return [[x[0],0]];
+  const even=[],odd=[];
+  for(let i=0;i<N;i++)(i%2===0?even:odd).push(x[i]);
+  const E=fftComplex(even),O=fftComplex(odd);
+  const out=new Array(N);
+  for(let k=0;k<N/2;k++){
+    const a=-2*Math.PI*k/N;
+    const tr=Math.cos(a)*O[k][0]-Math.sin(a)*O[k][1];
+    const ti=Math.cos(a)*O[k][1]+Math.sin(a)*O[k][0];
+    out[k]=[E[k][0]+tr,E[k][1]+ti];
+    out[k+N/2]=[E[k][0]-tr,E[k][1]-ti];
+  }
+  return out;
+}
+</script>
+</body>
+</html>
