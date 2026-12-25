@@ -4,16 +4,35 @@ Reads all subject files, extracts band-power features, runs the
 pre-trained logistic-regression model, and writes results to JSON.
 """
 
-import os, json, warnings
+import os, json, warnings, sys
 import numpy as np
-import joblib
+import sklearn
+import sklearn.pipeline
+import sklearn.linear_model
+import sklearn.preprocessing
 from scipy.signal import welch
+
+# Ensure compatibility if model was pickled with NumPy 2.x under NumPy 1.x
+try:
+    import numpy._core
+except ModuleNotFoundError:
+    import numpy.core
+    sys.modules['numpy._core'] = numpy.core
+    sys.modules['numpy._core.multiarray'] = numpy.core.multiarray
+
+import joblib
 
 warnings.filterwarnings("ignore")
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
-BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
-DATASET_DIR = os.path.join(BASE_DIR, "STEW_Dataset", "STEW Dataset")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if os.path.isdir(os.path.join(BASE_DIR, "STEW Dataset")):
+    DATASET_DIR = os.path.join(BASE_DIR, "STEW Dataset")
+elif os.path.isdir(os.path.join(BASE_DIR, "STEW_Dataset", "STEW Dataset")):
+    DATASET_DIR = os.path.join(BASE_DIR, "STEW_Dataset", "STEW Dataset")
+else:
+    DATASET_DIR = os.path.join(BASE_DIR, "STEW_Dataset")
+
 MODEL_PATH  = os.path.join(BASE_DIR, "stew_logistic_regression.joblib")
 OUTPUT_PATH = os.path.join(BASE_DIR, "results.json")
 
