@@ -221,6 +221,35 @@ body{
   border:1px solid #1b2a4a66;font-variant-numeric:tabular-nums;
 }
 .cm-cell small{display:block;font-size:.58rem;font-weight:500;color:#cbd5e1bb;margin-top:1px}
+.cm-emo{border-collapse:collapse;font-size:.62rem;text-align:center}
+.cm-emo th{color:var(--sub);font-weight:600;padding:3px 4px;white-space:nowrap;border:1px solid #1b2a4a55;background:var(--s1)}
+.cm-emo td{padding:3px 4px;border:1px solid #1b2a4a55;font-variant-numeric:tabular-nums;color:var(--text);min-width:24px}
+.emo-input{
+  width:100%;min-height:74px;resize:vertical;background:var(--s2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;
+  font-family:inherit;font-size:.8rem;line-height:1.4;outline:none;
+}
+.emo-input:focus{border-color:var(--blue2)}
+.ov-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1020px){.ov-grid{grid-template-columns:1fr}}
+.ov-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;display:flex;flex-direction:column;gap:12px;
+}
+.ov-card h3{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.ov-row{display:flex;justify-content:space-between;align-items:center;font-size:.79rem;padding:6px 0;border-bottom:1px solid #1b2a4a66}
+.ov-row:last-child{border-bottom:none}
+.ov-note{font-size:.72rem;color:var(--sub);line-height:1.45}
+.top3-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:.72rem;color:var(--sub)}
+.top3-item{display:flex;flex-direction:column;gap:3px}
+.top3-head{display:flex;justify-content:space-between;align-items:center}
+.top3-bar{height:5px;border-radius:4px;background:var(--s3);overflow:hidden}
+.top3-fill{height:100%;border-radius:4px;background:var(--blue2)}
+.emo-select{
+  width:100%;background:var(--s2);color:var(--text);border:1px solid var(--border);
+  border-radius:var(--r);padding:8px 10px;font-size:.77rem;font-family:inherit;outline:none;
+}
+.emo-select:focus{border-color:var(--blue2)}
 .act-err{
   display:none;margin-top:2px;font-size:.72rem;color:var(--red);
   background:#ef444414;border:1px solid #ef444444;border-radius:8px;padding:8px 10px;
@@ -236,14 +265,16 @@ body{
 <header class="hdr">
   <div>
     <h1>Human Behavior Analysis</h1>
-    <p id="hdrSub">Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression</p>
+    <p id="hdrSub">Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression &amp; SVM</p>
+    <p style="font-size:.66rem;color:var(--muted);margin-top:3px">Only public datasets are used, no new data is collected, the data streams are not fused, and no accuracy target is set in advance.</p>
   </div>
   <span class="hdr-icon" id="hdrIcon">🧠</span>
 </header>
 
 <!-- Tabs -->
 <nav class="tabs">
-  <button class="tab on" data-tab="cognitive"><span class="tab-ic">🧠</span>Cognitive</button>
+  <button class="tab on" data-tab="overview" ><span class="tab-ic">📊</span>Overview</button>
+  <button class="tab"    data-tab="cognitive"><span class="tab-ic">🧠</span>Cognitive</button>
   <button class="tab"    data-tab="activity" ><span class="tab-ic">⚡</span>Activity</button>
   <button class="tab"    data-tab="emotion"  ><span class="tab-ic">💛</span>Emotion</button>
 </nav>
@@ -253,8 +284,43 @@ body{
 
   <!-- ── Sidebar ── -->
   <aside class="side">
+    <!-- Overview Sidebar -->
+    <div class="side-scroll" id="sideOverview">
+      <div>
+        <div class="sec-title">Project Overview</div>
+        <div class="sec-sub">Three separate, lightweight ML pipelines evaluated with a consistent protocol.</div>
+      </div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.82rem">Evaluation Protocol</div>
+        <div class="lr-note" style="font-size:.73rem;line-height:1.55;margin-top:4px">
+          • <strong>Metrics:</strong> Accuracy, Macro F1 &amp; Confusion Matrix<br>
+          • <strong>No Leakage:</strong> Test participants excluded for STEW &amp; UCI HAR; official deduped splits for GoEmotions<br>
+          • <strong>Comparisons:</strong> Within each task only — never across tasks<br>
+          • <strong>Repeatability:</strong> Fixed random seed (<code>42</code>)
+        </div>
+      </div>
+
+      <div class="div"></div>
+
+      <div style="display:flex;flex-direction:column;gap:6px" id="ovSideBtns">
+        <button class="btn-go" style="padding:10px;font-size:.82rem;background:var(--s2);border:1px solid var(--border);color:var(--text)" onclick="switchTab('cognitive')">🧠 Open Cognitive (STEW)</button>
+        <button class="btn-go" style="padding:10px;font-size:.82rem;background:var(--s2);border:1px solid var(--border);color:var(--text)" onclick="switchTab('activity')">⚡ Open Activity (UCI HAR)</button>
+        <button class="btn-go" style="padding:10px;font-size:.82rem;background:var(--s2);border:1px solid var(--border);color:var(--text)" onclick="switchTab('emotion')">💛 Open Emotion (GoEmotions)</button>
+      </div>
+
+      <div class="div"></div>
+
+      <div class="lr-note" style="font-size:.7rem;line-height:1.45">
+        Run locally with one command:<br>
+        <code style="background:var(--s2);padding:2px 6px;border-radius:4px">python server.py</code>
+      </div>
+    </div>
+
     <!-- Cognitive Sidebar (Pipeline 1) -->
-    <div class="side-scroll" id="sideCognitive">
+    <div class="side-scroll hidden" id="sideCognitive">
 
       <!-- Upload section -->
       <div>
@@ -268,6 +334,7 @@ body{
       </label>
 
       <button class="btn-go" id="goBtn" onclick="doAnalyze()" disabled>Analyze Workload</button>
+      <div class="lr-note">Browser-side FFT ratio heuristic preview (not the saved scikit-learn model).</div>
 
       <div class="live-result" id="liveResult">
         <div class="lr-cell">
@@ -284,8 +351,18 @@ body{
 
       <!-- Dataset browser -->
       <div>
-        <div class="sec-title" style="font-size:.85rem">Dataset Browser</div>
-        <div class="sec-sub">48 subjects · Rest vs Multitasking · 37 windows each</div>
+        <div class="sec-title" style="font-size:.85rem">Classifier (Within-Task Only)</div>
+        <div class="sec-sub" id="cogSplitMeta">38 train / 10 held-out test subjects · 0 overlap</div>
+        <div class="lr-note" style="margin-top:4px">Rest vs. multitasking is a <strong>workload-related proxy</strong>, not a complete measure of cognition.</div>
+      </div>
+
+      <div class="sub-list" id="cogModelList"></div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Held-Out Test Subjects</div>
+        <div class="sec-sub">Unseen participants · Rest vs Multitasking</div>
       </div>
 
       <div class="pills" id="pills">
@@ -347,6 +424,56 @@ body{
 
       <div class="sub-list" id="actSubList"></div>
     </div>
+
+    <!-- Emotion Sidebar (Pipeline 3) -->
+    <div class="side-scroll hidden" id="sideEmotion">
+      <div>
+        <div class="sec-title">Text Emotion Analysis</div>
+        <div class="sec-sub">GoEmotions single-label subset · 28 classes · TF-IDF</div>
+        <div class="lr-note" style="margin-top:6px">Output represents <strong>emotion expressed in text</strong> (not necessarily felt by the author).</div>
+      </div>
+
+      <div>
+        <div class="sec-title" style="font-size:.8rem;margin-bottom:6px">Classifier</div>
+        <div class="sub-list" id="emoModelList"></div>
+      </div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Dataset Audit</div>
+        <div class="sec-sub" id="emoAuditMeta" style="line-height:1.5">Loading audit summary…</div>
+      </div>
+
+      <div class="div"></div>
+
+      <div>
+        <div class="sec-title" style="font-size:.85rem">Live Text Prediction</div>
+        <div class="sec-sub">Compare semantic transformer vs lightweight TF-IDF models</div>
+      </div>
+
+      <select id="emoLiveModelSelect" class="emo-select" aria-label="Live prediction model">
+        <option value="roberta_go_emotions" selected>🧠 RoBERTa-GoEmotions (Semantic · 28 classes)</option>
+        <option value="logistic_regression">📊 TF-IDF Logistic Regression (Baseline)</option>
+        <option value="multinomial_nb">📊 TF-IDF Multinomial Naive Bayes (Baseline)</option>
+      </select>
+
+      <textarea id="emoTextInput" class="emo-input" placeholder="Type a sentence to classify emotion expressed in text…"></textarea>
+      <button class="btn-go" id="emoPredictBtn" onclick="doPredictEmotion()">Predict Expressed Emotion</button>
+      <div class="act-err" id="emoErr"></div>
+      <div class="live-result" id="emoLiveResult">
+        <div class="lr-cell">
+          <label>Top Emotion</label>
+          <div class="v" id="emoLivePred" style="font-size:.98rem;color:var(--blue2)">—</div>
+        </div>
+        <div class="lr-cell">
+          <label>Score</label>
+          <div class="v v-conf" id="emoLiveConf" style="font-size:.98rem">—</div>
+        </div>
+      </div>
+      <div class="top3-list" id="emoTop3"></div>
+      <div class="lr-note" style="font-size:.67rem">RoBERTa outputs independent multi-label probabilities (mixed emotions can all score high). No model is flawless on sarcasm or subtle ambiguity.</div>
+    </div>
   </aside>
 
   <!-- ── Main panel ── -->
@@ -365,31 +492,77 @@ Chart.defaults.color       = '#4a5a7a';
 Chart.defaults.borderColor = '#1b2a4a';
 Chart.defaults.font.family = "'Segoe UI',system-ui,sans-serif";
 
-let D = null, filter = 'all', curIdx = 0, CH = {};
+let D = null, filter = 'all', curIdx = 0, cogModel = 'svm', currentTab = 'overview', CH = {};
 
-/* ── Load data ───────────────────────────── */
-fetch('results.json')
-  .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d=>{ D=d; init(); })
-  .catch(e=>{
-    document.getElementById('main').innerHTML=`<div class="ph">
-      <span class="pi">⚠️</span>
-      <strong style="color:var(--text)">results.json not found</strong>
-      <p>Run <code style="background:var(--s2);padding:2px 8px;border-radius:5px">python run_inference.py</code><br>then refresh, or serve via <code>python -m http.server 8080</code></p>
-      <p style="color:var(--red);font-size:.72rem">${e.message}</p>
-    </div>`;
-  });
+/* ── Load all 3 pipeline summaries for Overview ── */
+Promise.allSettled([
+  fetch('results.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+  fetch('activity/results.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+  fetch('text-emotions/emotion_results.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+]).then(([cogRes, actRes, emoRes])=>{
+  if(cogRes.status === 'fulfilled'){
+    D = cogRes.value;
+    if(D.cv_winner && D.models?.[D.cv_winner]) cogModel = D.cv_winner;
+    else if(D.models) cogModel = Object.keys(D.models)[0];
+    buildCogModels();
+    buildList();
+  }
+  if(actRes.status === 'fulfilled'){
+    ACT = actRes.value;
+  }
+  if(emoRes.status === 'fulfilled'){
+    EMO = emoRes.value;
+    if(!EMO.models[emoModel]) emoModel = Object.keys(EMO.models)[0];
+  }
+  switchTab('overview');
+});
 
-/* ── Init ────────────────────────────────── */
+function getCogSubjects(){
+  if(D?.models && D.models[cogModel]?.subjects) return D.models[cogModel].subjects;
+  return D?.subjects || [];
+}
+
+/* ── Init (kept for compatibility) ───────── */
 function init(){
+  if(D.cv_winner && D.models?.[D.cv_winner]) cogModel = D.cv_winner;
+  else if(D.models) cogModel = Object.keys(D.models)[0];
+  buildCogModels();
   buildList();
-  show(D.subjects[0]);
+}
+
+function buildCogModels(){
+  const box = document.getElementById('cogModelList');
+  if(!box || !D?.models) return;
+  box.innerHTML = '';
+  const metaEl = document.getElementById('cogSplitMeta');
+  if(metaEl && D.n_train_subjects!=null){
+    metaEl.textContent = `${D.n_train_subjects} train / ${D.n_test_subjects} held-out test subjects · ${D.subject_overlap} overlap`;
+  }
+  Object.keys(D.models).forEach(k=>{
+    const m = D.models[k];
+    const el = document.createElement('div');
+    el.className = 'sub-item' + (k===cogModel ? ' on' : '');
+    el.innerHTML = `
+      <div class="sub-dot d-act">${k==='logistic_regression'?'LR':'SVM'}</div>
+      <div class="sub-name">
+        <strong>${k==='logistic_regression'?'Logistic Regression':'SVM'}</strong>
+        <span>Macro F1: ${m.macro_f1}% · Acc: ${m.accuracy}%</span>
+      </div>`;
+    el.onclick = ()=>{
+      cogModel = k;
+      curIdx = 0;
+      buildCogModels();
+      buildList();
+      show(getCogSubjects()[0]);
+    };
+    box.appendChild(el);
+  });
 }
 
 /* ── Filter ──────────────────────────────── */
 function setF(f, btn){
   filter=f;
-  document.querySelectorAll('.pill').forEach(p=>p.className='pill');
+  document.querySelectorAll('#pills .pill').forEach(p=>p.className='pill');
   btn.className=`pill p-${f}`;
   buildList();
 }
@@ -398,9 +571,10 @@ function setF(f, btn){
 function buildList(){
   const el=document.getElementById('subList');
   el.innerHTML='';
-  const list = filter==='all' ? D.subjects : D.subjects.filter(s=>s.condition===filter);
+  const allSubs = getCogSubjects();
+  const list = filter==='all' ? allSubs : allSubs.filter(s=>s.condition===filter);
   list.forEach(s=>{
-    const gi=D.subjects.indexOf(s);
+    const gi=allSubs.indexOf(s);
     const isH=s.condition==='hi';
     const a=s.accuracy;
     const ac=a>=70?'hi':a>=45?'mid':'lo';
@@ -436,24 +610,117 @@ function show(s){
   const diff  = s.ratings?.difficulty;
   const fat   = s.ratings?.fatigue;
 
-  document.getElementById('main').innerHTML=`
+  // Build consistent evaluation block (if results.json has subject-independent models)
+  let evalHtml = '';
+  if(D.models && D.models[cogModel]){
+    const mKeys = Object.keys(D.models);
+    const md = D.models[cogModel];
+    const cm = md.confusion_matrix || [[0,0],[0,0]];
+    const maxCm = Math.max(1, ...cm.flat());
+    const cmNames = ['Rest', 'Multitasking'];
+    const cmpRows = mKeys.map(k=>{
+      const m = D.models[k];
+      const badge = k===D.cv_winner ? '<span class="badge badge-best">CV Winner</span>' : '';
+      return `<tr class="${k===cogModel?'active-row':''}">
+        <td><strong>${m.name}</strong>${badge}</td>
+        <td class="num">${m.cv_macro_f1}%</td>
+        <td class="num">${m.accuracy}%</td>
+        <td class="num"><strong>${m.macro_f1}%</strong></td>
+        <td class="num">${m.train_time_sec}s</td>
+        <td class="num">${m.model_size_kb} KB</td>
+      </tr>`;
+    }).join('');
+    const cmRows = cm.map((row,i)=>{
+      const cells = row.map((val,j)=>{
+        const alpha = (val/maxCm*0.65).toFixed(2);
+        const bg = i===j ? `rgba(34,197,94,${alpha})` : `rgba(249,115,22,${alpha})`;
+        const tot = row.reduce((a,b)=>a+b,0) || 1;
+        return `<td class="cm-cell" style="background:${val>0?bg:'var(--s1)'}">${val}<small>${(val/tot*100).toFixed(1)}%</small></td>`;
+      }).join('');
+      return `<tr><th class="rlbl">${cmNames[i]}</th>${cells}</tr>`;
+    }).join('');
+    const pcRows = cmNames.map(cn=>{
+      const p = md.per_class?.[cn] || {precision:0,recall:0,f1:0,support:0};
+      return `<tr><td><strong>${cn}</strong></td><td class="num">${(p.precision*100).toFixed(1)}%</td><td class="num">${(p.recall*100).toFixed(1)}%</td><td class="num">${(p.f1*100).toFixed(1)}%</td><td class="num">${p.support}</td></tr>`;
+    }).join('');
 
-    <!-- KPI strip -->
+    evalHtml = `
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-lbl">Held-Out Test Accuracy</div>
+          <div class="kpi-val" style="color:var(--blue2)">${md.accuracy}%</div>
+          <div class="kpi-hint">${D.n_test_subjects} unseen subjects · ${D.subject_overlap} overlap</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Held-Out Macro F1</div>
+          <div class="kpi-val" style="color:var(--green)">${md.macro_f1}%</div>
+          <div class="kpi-hint">CV Macro F1: ${md.cv_macro_f1}%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Selected Classifier</div>
+          <div class="kpi-val" style="font-size:1.25rem">${cogModel==='logistic_regression'?'Logistic Reg':'SVM'}</div>
+          <div class="kpi-hint">Weighted F1: ${md.weighted_f1}%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Held-Out Windows</div>
+          <div class="kpi-val">${D.n_test_samples}</div>
+          <div class="kpi-hint">70 log1p(Welch) features</div>
+        </div>
+      </div>
+
+      <div class="cg">
+        <div class="cc w2">
+          <h4>Within-Task Model Comparison — STEW EEG (Compare Within This Task Only)</h4>
+          <div class="cm-wrap">
+            <table class="cmp-table">
+              <thead><tr>
+                <th>Model</th><th class="num">5-Fold CV F1</th><th class="num">Test Acc</th>
+                <th class="num">Test Macro F1</th><th class="num">Train Time</th><th class="num">Size</th>
+              </tr></thead>
+              <tbody>${cmpRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cc">
+          <h4>Confusion Matrix (2×2) — Held-Out Test Set</h4>
+          <div class="cm-wrap">
+            <table class="cm-table">
+              <thead><tr><th>True \\ Pred</th><th>Rest</th><th>Multitasking</th></tr></thead>
+              <tbody>${cmRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cc">
+          <h4>Per-Class Metrics — ${md.name}</h4>
+          <table class="cmp-table">
+            <thead><tr><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Support</th></tr></thead>
+            <tbody>${pcRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('main').innerHTML=`
+    ${evalHtml}
+
+    <!-- Subject Detail KPI strip -->
     <div class="kpi-strip">
       <div class="kpi">
-        <div class="kpi-lbl">Prediction</div>
+        <div class="kpi-lbl">Selected Recording</div>
         <div class="kpi-val" style="color:${col}">${lbl}</div>
-        <div class="kpi-hint">True label: ${s.true_label}</div>
+        <div class="kpi-hint">Sub ${String(s.subject).padStart(2,'0')} · True: ${s.true_label}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-lbl">Confidence</div>
+        <div class="kpi-lbl">Mean P(Multitasking)</div>
         <div class="kpi-val" style="color:${col}">${conf}%</div>
-        <div class="kpi-hint">Mean P(Multitasking)</div>
+        <div class="kpi-hint">${s.n_windows} × 4s windows</div>
       </div>
       <div class="kpi">
-        <div class="kpi-lbl">Model Accuracy</div>
+        <div class="kpi-lbl">Recording Accuracy</div>
         <div class="kpi-val" style="color:${ac(s.accuracy)}">${s.accuracy}%</div>
-        <div class="kpi-hint">${s.n_windows} × 4s windows</div>
+        <div class="kpi-hint">Held-out test participant</div>
       </div>
       ${diff!=null?`<div class="kpi">
         <div class="kpi-lbl">Self-Rating</div>
@@ -1052,43 +1319,407 @@ function doHarAnalyze(){
   }
 }
 
-document.querySelectorAll('.tab').forEach(t=>{
-  t.onclick=()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
-    t.classList.add('on');
-    const tab = t.dataset.tab;
-    const cogSide = document.getElementById('sideCognitive');
-    const actSide = document.getElementById('sideActivity');
-    const hdrSub = document.getElementById('hdrSub');
-    const hdrIcon = document.getElementById('hdrIcon');
-    document.getElementById('main').scrollTop = 0;
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x.dataset.tab===tab));
+  const ovSide  = document.getElementById('sideOverview');
+  const cogSide = document.getElementById('sideCognitive');
+  const actSide = document.getElementById('sideActivity');
+  const emoSide = document.getElementById('sideEmotion');
+  const hdrSub  = document.getElementById('hdrSub');
+  const hdrIcon = document.getElementById('hdrIcon');
+  document.getElementById('main').scrollTop = 0;
 
-    if(tab==='cognitive'){
-      cogSide.classList.remove('hidden');
-      actSide.classList.add('hidden');
-      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression';
-      hdrIcon.textContent = '🧠';
-      if(D) show(D.subjects[curIdx]);
-    } else if(tab==='activity'){
-      cogSide.classList.add('hidden');
-      actSide.classList.remove('hidden');
-      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; UCI HAR Dataset &nbsp;·&nbsp; Logistic Regression &amp; SVM';
-      hdrIcon.textContent = '⚡';
-      loadActivityData();
-    } else {
-      cogSide.classList.add('hidden');
-      actSide.classList.add('hidden');
-      hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; GoEmotions (Planned)';
-      hdrIcon.textContent = '💛';
-      killCharts();
-      document.getElementById('main').innerHTML=`<div class="ph">
-        <span class="pi">💛</span>
-        <strong style="color:var(--text)">Emotion Analysis</strong>
-        <p>Pipeline 3 (GoEmotions text subset) has not been implemented yet.<br>Switch to <strong>Cognitive</strong> or <strong>Activity</strong> to explore completed pipelines.</p>
-      </div>`;
-    }
-  };
+  ovSide.classList.toggle('hidden',  tab!=='overview');
+  cogSide.classList.toggle('hidden', tab!=='cognitive');
+  actSide.classList.toggle('hidden', tab!=='activity');
+  emoSide.classList.toggle('hidden', tab!=='emotion');
+
+  if(tab==='overview'){
+    hdrSub.innerHTML = 'Unified ML Dashboard &nbsp;·&nbsp; STEW · UCI HAR · GoEmotions &nbsp;·&nbsp; 3 Separate Pipelines';
+    hdrIcon.textContent = '📊';
+    renderOverview();
+  } else if(tab==='cognitive'){
+    hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; STEW EEG Dataset &nbsp;·&nbsp; Logistic Regression &amp; SVM';
+    hdrIcon.textContent = '🧠';
+    const subs = getCogSubjects();
+    if(subs.length) show(subs[curIdx] || subs[0]);
+    else document.getElementById('main').innerHTML = `<div class="ph"><span class="pi">🧠</span><strong style="color:var(--text)">results.json not found</strong><p>Run <code>python train_cognitive.py</code> to generate STEW evaluation results.</p></div>`;
+  } else if(tab==='activity'){
+    hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; UCI HAR Dataset &nbsp;·&nbsp; Logistic Regression &amp; SVM';
+    hdrIcon.textContent = '⚡';
+    loadActivityData();
+  } else {
+    hdrSub.innerHTML = 'Machine Learning Dashboard &nbsp;·&nbsp; GoEmotions Dataset &nbsp;·&nbsp; Logistic Regression &amp; Multinomial NB';
+    hdrIcon.textContent = '💛';
+    loadEmotionData();
+  }
+}
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=> switchTab(t.dataset.tab);
 });
+
+/* ── Overview Tab ────────────────────────── */
+function renderOverview(){
+  killCharts();
+
+  const cogRows = D?.models ? Object.values(D.models).map(m=>`
+    <div class="ov-row">
+      <span>${escEmo(m.name==='Support Vector Machine (SVM)'?'SVM':m.name)}</span>
+      <strong>${m.accuracy}% acc · ${m.macro_f1}% F1</strong>
+    </div>`).join('') : '<div class="ov-note">results.json not loaded</div>';
+
+  const actRows = ACT?.models ? Object.values(ACT.models).map(m=>`
+    <div class="ov-row">
+      <span>${escEmo(m.name==='Support Vector Machine (SVM)'?'SVM':m.name)}</span>
+      <strong>${m.accuracy}% acc · ${m.macro_f1}% F1</strong>
+    </div>`).join('') : '<div class="ov-note">activity/results.json not loaded</div>';
+
+  const emoRows = EMO?.models ? Object.keys(EMO.models).map(k=>{
+    const m = EMO.models[k];
+    return `<div class="ov-row">
+      <span>${escEmo(emoPretty(k))}</span>
+      <strong>${m.test.accuracy_pct}% acc · ${m.test.macro_f1} F1</strong>
+    </div>`;
+  }).join('') : '<div class="ov-note">text-emotions/emotion_results.json not loaded</div>';
+
+  const cogReady = !!D?.models;
+  const actReady = !!ACT?.models;
+  const emoReady = !!EMO?.models;
+
+  document.getElementById('main').innerHTML = `
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-lbl">Independent Pipelines</div>
+        <div class="kpi-val" style="color:var(--blue2)">${[cogReady,actReady,emoReady].filter(Boolean).length} / 3</div>
+        <div class="kpi-hint">Streams are not fused</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Evaluation Metrics</div>
+        <div class="kpi-val" style="font-size:1.15rem;line-height:1.35">Acc · Macro F1 · CM</div>
+        <div class="kpi-hint">Consistent across all 3 tasks</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Participant Leakage</div>
+        <div class="kpi-val" style="color:var(--green)">0 Overlap</div>
+        <div class="kpi-hint">STEW (${D?.n_train_subjects??'—'}/${D?.n_test_subjects??'—'}) &amp; HAR (${ACT?.n_train_subjects??'—'}/${ACT?.n_test_subjects??'—'})</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Comparison Rule</div>
+        <div class="kpi-val" style="font-size:1.15rem;line-height:1.35">Within-Task Only</div>
+        <div class="kpi-hint">Never compare across tasks</div>
+      </div>
+    </div>
+
+    <div class="ov-grid">
+      <div class="ov-card">
+        <h3>🧠 Cognitive Workload</h3>
+        <div class="ov-note"><strong>Dataset:</strong> STEW EEG (70 log1p Welch band-power features · 2 classes: Rest vs Multitasking)<br>
+          <strong>Split:</strong> ${D?.n_train_subjects??'—'} train / ${D?.n_test_subjects??'—'} held-out test subjects (${D?.subject_overlap??'—'} overlap) · 2×2 CM</div>
+        <div>${cogRows}</div>
+        <div class="ov-note"><em>Rest vs. multitasking is a workload-related proxy, not a complete measure of cognition.</em></div>
+        <button class="btn-go" style="margin-top:auto;padding:10px;font-size:.82rem" onclick="switchTab('cognitive')">Explore Cognitive →</button>
+      </div>
+
+      <div class="ov-card">
+        <h3>⚡ Human Activity</h3>
+        <div class="ov-note"><strong>Dataset:</strong> UCI HAR (561 smartphone sensor features · 6 activities)<br>
+          <strong>Split:</strong> ${ACT?.n_train_subjects??'—'} train / ${ACT?.n_test_subjects??'—'} held-out test subjects (${ACT?.subject_overlap??'—'} overlap) · 6×6 CM</div>
+        <div>${actRows}</div>
+        <div class="ov-note"><em>Includes live replay/upload of 561-feature test rows inside the Activity tab.</em></div>
+        <button class="btn-go" style="margin-top:auto;padding:10px;font-size:.82rem" onclick="switchTab('activity')">Explore Activity →</button>
+      </div>
+
+      <div class="ov-card">
+        <h3>💛 Text Emotion</h3>
+        <div class="ov-note"><strong>Dataset:</strong> GoEmotions single-label subset (TF-IDF · ${EMO?.labels?.length??28} classes)<br>
+          <strong>Split:</strong> Official train/dev/test TSV splits (deduped &amp; leak-checked) · ${EMO?.labels?.length??28}×${EMO?.labels?.length??28} CM</div>
+        <div>${emoRows}</div>
+        <div class="ov-note"><em>Treated strictly as emotion expressed in text (not necessarily felt). Live predictor included.</em></div>
+        <button class="btn-go" style="margin-top:auto;padding:10px;font-size:.82rem" onclick="switchTab('emotion')">Explore Emotion →</button>
+      </div>
+    </div>
+
+    <div class="stat-bar">
+      <div class="sc">
+        <label>Scope</label>
+        <div class="sv" style="font-size:.85rem;font-weight:600">Only public datasets are used, no new data is collected, the data streams are not fused, and no accuracy target is set in advance.</div>
+      </div>
+    </div>`;
+}
+
+/* ── Live Text Emotion Prediction ────────── */
+function doPredictEmotion(){
+  const input = document.getElementById('emoTextInput');
+  const errEl = document.getElementById('emoErr');
+  const btn   = document.getElementById('emoPredictBtn');
+  const resEl = document.getElementById('emoLiveResult');
+  const top3El= document.getElementById('emoTop3');
+  const text  = (input?.value || '').trim();
+
+  errEl.classList.remove('show');
+  top3El.innerHTML = '';
+  if(!text){
+    errEl.textContent = 'Please enter a sentence first.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  const selEl = document.getElementById('emoLiveModelSelect');
+  const reqModel = selEl ? selEl.value : ((emoModel === 'multinomial_nb') ? 'multinomial_nb' : 'roberta_go_emotions');
+  btn.disabled = true;
+  btn.textContent = reqModel === 'roberta_go_emotions' ? 'Analyzing semantics…' : 'Predicting…';
+
+  fetch('/api/predict-emotion', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({text, model: reqModel})
+  })
+  .then(async r=>{
+    const data = await r.json().catch(()=>({error:'Invalid response'}));
+    if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+    return data;
+  })
+  .then(data=>{
+    document.getElementById('emoLivePred').textContent = data.prediction;
+    document.getElementById('emoLiveConf').textContent = data.confidence!=null ? `${(data.confidence*100).toFixed(1)}%` : '—';
+    resEl.classList.add('show');
+    const modeTag = data.mode === 'multi_label_semantic'
+      ? 'Semantic Transformer (multi-label, independent scores)'
+      : 'TF-IDF Baseline (single-label softmax)';
+    const list = data.top5 || data.top3 || [];
+    const items = list.map((x, idx)=>{
+      const pct = (x.prob*100).toFixed(1);
+      const fillCol = idx===0 ? 'var(--green)' : 'var(--blue2)';
+      return `<div class="top3-item">
+        <div class="top3-head"><span>${escEmo(x.label)}</span><strong>${pct}%</strong></div>
+        <div class="top3-bar"><div class="top3-fill" style="width:${Math.min(100, Math.max(1, x.prob*100)).toFixed(1)}%;background:${fillCol}"></div></div>
+      </div>`;
+    }).join('');
+    top3El.innerHTML = `<div style="color:var(--muted);font-size:.66rem;margin-bottom:2px">${modeTag}</div>` + items;
+  })
+  .catch(e=>{
+    resEl.classList.remove('show');
+    errEl.textContent = e.message + ' — make sure you launched with: python server.py';
+    errEl.classList.add('show');
+  })
+  .finally(()=>{
+    btn.disabled = false;
+    btn.textContent = 'Predict Expressed Emotion';
+  });
+}
+
+/* ── Emotion Tab (Pipeline 3) ─────────────── */
+let EMO = null, emoModel = 'logistic_regression';
+
+function escEmo(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function emoPretty(k){
+  return {
+    majority_baseline:'Majority Baseline',
+    logistic_regression:'Logistic Regression',
+    multinomial_nb:'Multinomial Naive Bayes'
+  }[k] || k;
+}
+
+function loadEmotionData(){
+  if(EMO){ renderEmotion(); return; }
+  killCharts();
+  document.getElementById('main').innerHTML=`<div class="ph"><div class="spin"></div><p>Loading text-emotions/emotion_results.json …</p></div>`;
+  fetch('text-emotions/emotion_results.json')
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(d=>{
+      EMO = d;
+      if(!EMO.models[emoModel]) emoModel = Object.keys(EMO.models)[0];
+      renderEmotion();
+    })
+    .catch(e=>{
+      document.getElementById('main').innerHTML=`<div class="ph">
+        <span class="pi">⚠️</span>
+        <strong style="color:var(--text)">Could not load text-emotions/emotion_results.json</strong>
+        <p>Serve from the repo root via <code>python -m http.server 8080</code></p>
+        <p style="color:var(--red);font-size:.72rem">${escEmo(e.message)}</p>
+      </div>`;
+    });
+}
+
+function renderEmotion(){
+  killCharts();
+  const mKeys = Object.keys(EMO.models);
+  const md = EMO.models[emoModel];
+  const tm = md.test;
+  const labels = EMO.labels || Object.keys(tm.per_class || {});
+
+  // Sidebar model list
+  const listEl = document.getElementById('emoModelList');
+  listEl.innerHTML = '';
+  mKeys.forEach(k=>{
+    const m = EMO.models[k];
+    const b = document.createElement('div');
+    b.className = 'sub-item' + (k===emoModel ? ' on' : '');
+    b.innerHTML = `
+      <div class="sub-dot d-act">${k==='logistic_regression'?'LR':k==='multinomial_nb'?'NB':'BL'}</div>
+      <div class="sub-name">
+        <strong>${escEmo(emoPretty(k))}</strong>
+        <span>Macro F1: ${m.test.macro_f1} · Test Acc: ${m.test.accuracy_pct}%</span>
+      </div>`;
+    b.onclick = ()=>{ emoModel = k; renderEmotion(); };
+    listEl.appendChild(b);
+  });
+
+  // Audit meta
+  const ld = EMO.audit?.loading || {};
+  const dd = EMO.audit?.deduplication || {};
+  document.getElementById('emoAuditMeta').innerHTML =
+    `Train: ${ld.train?.single_label_kept ?? '—'} single-label (${dd.train_dups_removed ?? 0} dups removed)<br>` +
+    `Dev: ${ld.dev?.single_label_kept ?? '—'} (${dd.val_dups_or_leaks_removed ?? 0} leaks removed)<br>` +
+    `Test: ${tm.n_samples} evaluated (${dd.test_dups_or_leaks_removed ?? 0} leaks removed)`;
+
+  // Comparison table rows
+  const cmpRows = mKeys.map(k=>{
+    const m = EMO.models[k];
+    return `<tr class="${k===emoModel?'active-row':''}">
+      <td><strong>${escEmo(emoPretty(k))}</strong></td>
+      <td class="num">${m.validation.accuracy_pct}%</td>
+      <td class="num">${m.validation.macro_f1}</td>
+      <td class="num">${m.test.accuracy_pct}%</td>
+      <td class="num"><strong>${m.test.macro_f1}</strong></td>
+      <td class="num">${m.train_time_sec}s</td>
+      <td class="num">${m.model_size_kb!=null ? m.model_size_kb+' KB' : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  // Top confused pairs
+  const confRows = (tm.top_confused_pairs || []).slice(0, 8).map(p=>
+    `<tr><td>${escEmo(p.true_label)}</td><td>${escEmo(p.predicted_label)}</td><td class="num">${p.count}</td></tr>`
+  ).join('') || '<tr><td colspan="3" style="color:var(--muted)">No misclassifications</td></tr>';
+
+  // Sample test predictions
+  const sampleRows = (EMO.sample_test_predictions_logreg || []).slice(0, 8).map(s=>`
+    <tr>
+      <td style="max-width:340px;white-space:normal;line-height:1.35">${escEmo(s.text)}</td>
+      <td>${escEmo(s.true_label)}</td>
+      <td><span style="color:${s.correct?'var(--green)':'var(--orange)'};font-weight:700">${escEmo(s.predicted_label)}</span></td>
+      <td class="num">${(s.confidence*100).toFixed(1)}%</td>
+    </tr>`).join('');
+
+  // Per-class F1 sorted desc
+  const perClass = labels.map(l=>({ label:l, f1: tm.per_class?.[l]?.f1 ?? 0, support: tm.per_class?.[l]?.support ?? 0 }))
+    .sort((a,b)=>b.f1-a.f1);
+
+  // 28x28 Confusion matrix heatmap
+  const cm = tm.confusion_matrix || [];
+  const maxCm = Math.max(1, ...cm.flat());
+  let cmEmoHtml = '<table class="cm-emo"><thead><tr><th>True \\ Pred</th>' +
+    labels.map(l=>`<th title="${escEmo(l)}">${escEmo(l.slice(0,5))}</th>`).join('') + '</tr></thead><tbody>';
+  cm.forEach((row, i)=>{
+    cmEmoHtml += `<tr><th style="text-align:right" title="${escEmo(labels[i])}">${escEmo(labels[i])}</th>`;
+    row.forEach((val, j)=>{
+      const alpha = (val/maxCm*0.78).toFixed(2);
+      const bg = i===j ? `rgba(34,197,94,${alpha})` : `rgba(59,130,246,${alpha})`;
+      cmEmoHtml += `<td style="background:${val>0?bg:'transparent'}" title="${escEmo(labels[i])} → ${escEmo(labels[j])}: ${val}">${val}</td>`;
+    });
+    cmEmoHtml += '</tr>';
+  });
+  cmEmoHtml += '</tbody></table>';
+
+  document.getElementById('main').innerHTML = `
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-lbl">Test Accuracy</div>
+        <div class="kpi-val" style="color:var(--blue2)">${tm.accuracy_pct}%</div>
+        <div class="kpi-hint">${escEmo(emoPretty(emoModel))}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Macro F1</div>
+        <div class="kpi-val" style="color:var(--green)">${tm.macro_f1}</div>
+        <div class="kpi-hint">Equal weight across ${labels.length} classes</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Weighted F1</div>
+        <div class="kpi-val" style="color:var(--yellow)">${tm.weighted_f1}</div>
+        <div class="kpi-hint">Support-weighted</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Test Samples</div>
+        <div class="kpi-val">${tm.n_samples}</div>
+        <div class="kpi-hint">Emotion expressed in text</div>
+      </div>
+    </div>
+
+    <div class="cg">
+      <div class="cc w2">
+        <h4>Within-Task Model Comparison — GoEmotions (Single-Label, 28 Emotions · Compare Within This Task Only)</h4>
+        <div class="cm-wrap">
+          <table class="cmp-table">
+            <thead><tr>
+              <th>Model</th><th class="num">Val Acc</th><th class="num">Val Macro F1</th>
+              <th class="num">Test Acc</th><th class="num">Test Macro F1</th>
+              <th class="num">Train Time</th><th class="num">Model Size</th>
+            </tr></thead>
+            <tbody>${cmpRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cc w2">
+        <h4>Confusion Matrix (${labels.length}×${labels.length}) — ${escEmo(emoPretty(emoModel))} (Test Set)</h4>
+        <div class="cm-wrap">${cmEmoHtml}</div>
+      </div>
+
+      <div class="cc w2">
+        <h4>Per-Class Test F1 Score — ${escEmo(emoPretty(emoModel))}</h4>
+        <canvas id="cEmoF1" height="95"></canvas>
+      </div>
+
+      <div class="cc">
+        <h4>Top Confused Pairs (${escEmo(emoPretty(emoModel))})</h4>
+        <table class="cmp-table">
+          <thead><tr><th>True</th><th>Predicted</th><th class="num">Count</th></tr></thead>
+          <tbody>${confRows}</tbody>
+        </table>
+      </div>
+
+      <div class="cc">
+        <h4>Sample Test Predictions (Logistic Regression)</h4>
+        <div class="cm-wrap">
+          <table class="cmp-table" style="font-size:.75rem">
+            <thead><tr><th>Text</th><th>True</th><th>Pred</th><th class="num">Conf</th></tr></thead>
+            <tbody>${sampleRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+
+  CH.emoF1 = new Chart(document.getElementById('cEmoF1'), {
+    type: 'bar',
+    data: {
+      labels: perClass.map(x=>x.label),
+      datasets: [{
+        data: perClass.map(x=>x.f1),
+        backgroundColor: perClass.map(x=>x.f1>=0.5?'#22c55e55':x.f1>=0.25?'#3b82f655':'#f9731655'),
+        borderColor: perClass.map(x=>x.f1>=0.5?'#22c55e':x.f1>=0.25?'#3b82f6':'#f97316'),
+        borderWidth: 1.5, borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          label: c => ` F1: ${c.parsed.y.toFixed(3)} (support: ${perClass[c.dataIndex].support})`
+        }}
+      },
+      scales: {
+        y: { min: 0, max: 1, grid: { color: '#1b2a4a' }, ticks: { color: '#4a5a7a' } },
+        x: { grid: { display: false }, ticks: { color: '#94a3b8', maxRotation: 55, minRotation: 35, font: { size: 10 } } }
+      }
+    }
+  });
+}
 
 /* ── File upload ─────────────────────────── */
 let eegRaw=null;

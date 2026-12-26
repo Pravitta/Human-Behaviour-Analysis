@@ -139,7 +139,15 @@ def get_emotion_artifact(model_key: str) -> Dict[str, Any]:
         raise FileNotFoundError(f"Model file not found: {os.path.basename(path)}. Run text_emotion_pipeline.py first.")
     if model_key not in _loaded_emo_models:
         import joblib
-        _loaded_emo_models[model_key] = joblib.load(path)
+        artifact = joblib.load(path)
+        # Compatibility shim: LogisticRegression saved in sklearn >=1.8 omits
+        # `multi_class`, which sklearn 1.5-1.7 still reads inside predict_proba().
+        pipe = artifact.get("model")
+        steps = getattr(pipe, "named_steps", {})
+        for step in steps.values():
+            if step.__class__.__name__ == "LogisticRegression" and not hasattr(step, "multi_class"):
+                step.multi_class = "deprecated"
+        _loaded_emo_models[model_key] = artifact
     return _loaded_emo_models[model_key]
 
 
