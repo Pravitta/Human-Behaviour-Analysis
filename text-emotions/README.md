@@ -1,4 +1,8 @@
-# 🧠 Human Behaviour Analysis — EEG Cognitive Workload Dashboard
+# 🧠 Human Behaviour Analysis — Text Emotion Sub-Module (GoEmotions)
+
+> **Unified Dashboard:** For the main single-link dashboard covering **all three pipelines** (Overview, Cognitive, Activity, and Emotion — including the live `SamLowe/roberta-base-go_emotions` semantic predictor), run `python server.py` from the **repository root** and open `http://localhost:8080/dashboard.html`. See the [root README](../README.md) for current metrics and setup.
+
+---
 
 An end-to-end Machine Learning and Visual Analytics platform designed to evaluate **cognitive workload levels** from multi-channel EEG recordings using the benchmark **STEW (Simultaneous Task EEG Workload) Dataset**.
 

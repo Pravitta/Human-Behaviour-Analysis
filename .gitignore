@@ -4,6 +4,7 @@ STEW Dataset/
 UCI HAR Dataset/
 UCI_HAR_Dataset/
 uci_har.zip
+GoEmotions_Dataset/
 
 # Python cache
 __pycache__/
